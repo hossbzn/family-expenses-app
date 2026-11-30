@@ -50,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -60,6 +61,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.domain.model.HistoryItem
@@ -78,10 +82,12 @@ import com.familyexpenses.app.ui.theme.PureWhiteSurface
 import com.familyexpenses.app.ui.theme.TextSecondaryColor
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 @Composable
 fun HomeRoute(
@@ -101,6 +107,32 @@ fun HomeRoute(
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshCurrentMonth()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    LaunchedEffect(uiState.value.currentMonthName) {
+        val zoneId = ZoneId.systemDefault()
+        val nextMonthStartMillis = YearMonth.now(zoneId)
+            .plusMonths(1)
+            .atDay(1)
+            .atStartOfDay(zoneId)
+            .toInstant()
+            .toEpochMilli()
+        val waitMillis = (nextMonthStartMillis - System.currentTimeMillis()).coerceAtLeast(1_000L)
+        delay(waitMillis)
+        viewModel.refreshCurrentMonth()
+    }
 
     LaunchedEffect(savedTransactionId) {
         if (!savedTransactionId.isNullOrBlank()) {

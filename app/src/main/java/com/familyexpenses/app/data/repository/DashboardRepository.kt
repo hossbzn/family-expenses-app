@@ -15,6 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 
 @Singleton
 class DashboardRepository @Inject constructor(
@@ -27,12 +28,15 @@ class DashboardRepository @Inject constructor(
     private val computeMonthlyNetResultUseCase: ComputeMonthlyNetResultUseCase,
 ) {
 
-    fun observeSummary(): Flow<DashboardSummary> = combine(
+    fun observeSummary(
+        currentMonthFlow: Flow<YearMonth> = flowOf(YearMonth.now(ZoneId.systemDefault())),
+    ): Flow<DashboardSummary> = combine(
         accountDao.observeAccounts(),
         transactionDao.observeTransactions(),
         transferDao.observeTransfers(),
         balanceAdjustmentDao.observeAdjustments(),
-    ) { accounts, transactions, transfers, adjustments ->
+        currentMonthFlow,
+    ) { accounts, transactions, transfers, adjustments, currentMonth ->
         val personalAccount = accounts.firstOrNull { it.type == AccountType.PERSONAL }
         val familyAccount = accounts.firstOrNull { it.type == AccountType.FAMILY }
 
@@ -61,7 +65,6 @@ class DashboardRepository @Inject constructor(
         )
 
         val zoneId = ZoneId.systemDefault()
-        val currentMonth = YearMonth.now(zoneId)
         val personalMonthlyNet = personalAccount?.let {
             computeMonthlyNetResultUseCase.compute(
                 accountId = it.id,

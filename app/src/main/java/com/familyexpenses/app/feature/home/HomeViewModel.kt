@@ -9,7 +9,10 @@ import com.familyexpenses.app.domain.model.HistoryItem
 import com.familyexpenses.app.domain.usecase.GetDashboardSummaryUseCase
 import com.familyexpenses.app.domain.usecase.GetHistoryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.YearMonth
+import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -25,8 +28,10 @@ class HomeViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
+    private val currentMonth = MutableStateFlow(YearMonth.now(ZoneId.systemDefault()))
+
     val uiState: StateFlow<HomeUiState> = combine(
-        getDashboardSummaryUseCase(),
+        getDashboardSummaryUseCase(currentMonth),
         recurrenceOccurrenceDao.observePendingOccurrences(),
         getHistoryUseCase(),
         userPreferencesRepository.observePrivacyModeEnabled(),
@@ -47,6 +52,12 @@ class HomeViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState(),
     )
+
+    fun refreshCurrentMonth(targetMonth: YearMonth = YearMonth.now(ZoneId.systemDefault())) {
+        if (currentMonth.value != targetMonth) {
+            currentMonth.value = targetMonth
+        }
+    }
 
     fun togglePrivacyMode() {
         val current = uiState.value.privacyModeEnabled

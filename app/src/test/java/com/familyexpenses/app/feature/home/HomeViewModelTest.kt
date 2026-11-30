@@ -21,6 +21,7 @@ import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.domain.usecase.ComputeAccountBalanceUseCase
 import com.familyexpenses.app.domain.usecase.ComputeMonthlyNetResultUseCase
 import com.familyexpenses.app.domain.usecase.ComputeNetDebtUseCase
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import com.familyexpenses.app.domain.usecase.GetDashboardSummaryUseCase
@@ -372,5 +373,63 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, transactions.size)
+    }
+
+    @Test
+    fun `month rollover updates monthly balances and month name without Room changes`() = runTest {
+        val zoneId = ZoneId.systemDefault()
+        val novMillis = LocalDate.of(2026, 11, 20)
+            .atTime(12, 0)
+            .atZone(zoneId)
+            .toInstant()
+            .toEpochMilli()
+
+        transactions.addAll(
+            listOf(
+                TransactionEntity(
+                    id = "tx-nov-family-inc",
+                    payingAccountId = "acc-family",
+                    responsibleAccountId = "acc-family",
+                    categoryId = "cat-salary",
+                    amountMinor = 50000L,
+                    type = TransactionType.INCOME,
+                    source = TransactionSource.MANUAL,
+                    occurredAt = novMillis,
+                    createdAt = novMillis,
+                ),
+                TransactionEntity(
+                    id = "tx-nov-personal-exp",
+                    payingAccountId = "acc-personal",
+                    responsibleAccountId = "acc-personal",
+                    categoryId = "cat-food",
+                    amountMinor = 4000L,
+                    type = TransactionType.EXPENSE,
+                    source = TransactionSource.MANUAL,
+                    occurredAt = novMillis,
+                    createdAt = novMillis,
+                ),
+            ),
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        viewModel.refreshCurrentMonth(YearMonth.of(2026, 11))
+        advanceUntilIdle()
+
+        val novState = viewModel.uiState.value
+        assertEquals(50000L, novState.familyMonthlyNetMinor)
+        assertEquals(-4000L, novState.personalMonthlyNetMinor)
+        assertEquals("noviembre", novState.currentMonthName)
+
+        // Llega el día 1 de diciembre sin ningún cambio en Room
+        viewModel.refreshCurrentMonth(YearMonth.of(2026, 12))
+        advanceUntilIdle()
+
+        val decState = viewModel.uiState.value
+        assertEquals(0L, decState.familyMonthlyNetMinor)
+        assertEquals(0L, decState.personalMonthlyNetMinor)
+        assertEquals("diciembre", decState.currentMonthName)
+        // Saldos disponibles reales intactos
+        assertEquals(350000L, decState.familyCashBalanceMinor)
+        assertEquals(146000L, decState.personalCashBalanceMinor)
     }
 }

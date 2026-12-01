@@ -39,3 +39,25 @@ El mes se calcula al recibir datos de Room. Si la app permanece en Inicio al pas
 
 - **En `d95255e`:** ejecutando Gradle 9.9.1 directamente, pasaron 127 pruebas unitarias, lint terminó con 0 errores y 4 advertencias y se generó el APK de depuración.
 - **Pendiente en Galaxy S25:** comprobar Ingreso y Gasto con tamaño de fuente estándar y ampliado. Verificar que los textos caben, que las acciones fijas se alcanzan cómodamente y que se puede llegar a los tres últimos movimientos con la barra inferior visible.
+
+## Recurrentes · 1 de diciembre de 2026
+
+Revisión de código en `2009df9` a partir del aviso en el Galaxy S25. Se desconoce la versión instalada y si los movimientos observados se generaron en modo automático o pendiente. Los siguientes hallazgos quedan abiertos, pendientes de validación interactiva.
+
+### BATMAN-004 · El aviso de Inicio recibe el toque pero no abre Pendientes
+
+La ruta inicial `home` omite `onRecurringClick` al construir `HomeRoute`. El valor por defecto es una función vacía. Con al menos una ocurrencia pendiente visible se muestra el contador y tocarlo no navega. La ruta `dashboard` sí conecta esa acción, pero la aplicación arranca en `home`. Una ejecución automática, en cambio, ya registrada, no cuenta como pendiente. Véanse [HomeScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/home/HomeScreen.kt) y [FamilyExpensesNavHost.kt](../app/src/main/java/com/familyexpenses/app/navigation/FamilyExpensesNavHost.kt).
+
+**Cierre.** Probar desde el arranque real con un pendiente vencido y notificaciones desactivadas. El aviso debe abrir Pendientes en un toque, mostrar esa ocurrencia y actualizar el contador después de confirmarla. Repetir con cero pendientes y con una ejecución automática. Probar por separado la reaparición de pospuestos documentada en REV-006.
+
+### BATMAN-005 · Editar una regla es difícil de descubrir y el formulario se cierra antes de conocer el resultado
+
+Mis Reglas abre un detalle con «Cerrar» al tocar la tarjeta. El lápiz de la lista carga la regla en un formulario situado arriba, sin desplazar la lista al editor. Guardar oculta el formulario al invocar el guardado asíncrono. La revisión de un pendiente admite cambiar importe y fecha antes de confirmar. La edición de la regla afecta a ejecuciones futuras según la [especificación V6.1](RECURRENTES_V6_1.md). Véase [RecurrenceScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceScreen.kt).
+
+**Cierre.** En S25, abrir una regla situada al final de la lista, editarla desde su detalle y ver inmediatamente el formulario precargado. Simular un fallo al guardar y comprobar que el editor conserva los valores y muestra el motivo. Tras guardar correctamente y reentrar, comprobar la nueva configuración, una ejecución futura con los nuevos valores y que el pendiente anterior y el movimiento registrado conservan sus datos.
+
+### BATMAN-006 · Guardar una regla existente puede reactivarla
+
+El formulario de edición construye la entidad con estado ACTIVE y una nueva fecha de creación. El caso de uso recupera la regla previa pero al guardar solo sustituye la próxima ejecución de la entidad recibida. Editar el importe de una regla pausada o archivada puede reactivarla sin usar Reactivar o Restaurar. Véanse [RecurrenceViewModel.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceViewModel.kt) y [ManageRecurrenceRulesUseCase.kt](../app/src/main/java/com/familyexpenses/app/domain/usecase/ManageRecurrenceRulesUseCase.kt).
+
+**Cierre.** Probar cambios de importe en reglas activas, pausadas, archivadas y finalizadas. Verificar identidad, fecha de creación y estado tras guardar y volver a abrir. Ejecutar la reconciliación en la prueba y verificar que una regla pausada o archivada sigue sin generar movimientos.

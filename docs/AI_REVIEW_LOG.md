@@ -179,3 +179,7 @@ Hallazgos:
 - La deduplicación usa correctamente IDs ordenados y solo persiste la huella si la notificación fue mostrada.
 - `AI_REVIEW_LOG.md` todavía describe `lastNotifiedPendingCount`.
 - BACKLOG/SPRINT/Documentacion siguen mezclando COMPLETADO con TODO/EN PROGRESO y cifras de 116/118 tests.
+
+### Revisión del 1 de diciembre de 2026 · Inicio y edición de recurrentes
+
+En `2009df9` se identificaron tres hallazgos abiertos (BATMAN-004 a BATMAN-006) por inspección del recorrido desde Inicio y del guardado de reglas. El fallo de navegación es independiente del refresco temporal de REV-006. Las pruebas de cierre y el alcance están en [BUGS_BATMAN_QA.md](BUGS_BATMAN_QA.md). Pendiente de reproducción interactiva en el S25.

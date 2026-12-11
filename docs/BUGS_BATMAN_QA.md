@@ -66,6 +66,10 @@ El formulario de edición construye la entidad con estado ACTIVE y una nueva fec
 
 ### Estado de corrección en código (11 de diciembre de 2026)
 
+- **BATMAN-002 (corregido en código, pendiente QA visual en Galaxy S25):**
+  - [ComputeAnalysisUseCase.kt](../app/src/main/java/com/familyexpenses/app/domain/usecase/ComputeAnalysisUseCase.kt) y [AnalysisViewModel.kt](../app/src/main/java/com/familyexpenses/app/feature/analysis/AnalysisViewModel.kt) implementan ahora las transferencias normales (Opción A) en Análisis: cuentan como gasto en origen e ingreso en destino al filtrar por una cuenta concreta (agrupadas bajo `"Transferencias"` en Categorías), y se excluyen con filtro `Todas`. Devoluciones y ajustes siguen excluidos.
+  - Añadido `MovementTypeFilter.ANALYSIS_BALANCE` en [FilterMovementsUseCase.kt](../app/src/main/java/com/familyexpenses/app/domain/usecase/FilterMovementsUseCase.kt) y [HistoryScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/history/HistoryScreen.kt) para que el drill-down desde barras de «Saldo» excluya devoluciones y ajustes, cuadrando con la gráfica.
+
 - **BATMAN-005 y BATMAN-006 (corregidos en código, pendiente QA visual en Galaxy S25):**
   - Separada la pantalla de creación/edición en [RecurrenceFormScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceFormScreen.kt) y [RecurrenceFormViewModel.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceFormViewModel.kt), con ruta dedicada en [FamilyExpensesNavHost.kt](../app/src/main/java/com/familyexpenses/app/navigation/FamilyExpensesNavHost.kt) y cierre exclusivo tras éxito (`savedEvents`).
   - Rediseñada [RecurrenceScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceScreen.kt) con paleta V6 (`OffWhiteBackground`, `PetroleumBluePrimary`, tintes semánticos y `MoneyText` con privacidad), hoja de detalle con acceso directo a **Editar** e historial de ejecuciones, y hojas `ModalBottomSheet` para revisión individual, posponer, confirmar todas y restaurar con fecha.

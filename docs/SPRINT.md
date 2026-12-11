@@ -121,26 +121,22 @@
 
 ---
 
-## Sprint V6.1-UI: Interfaces Visuales de Recurrentes V6.1 (ESTADO: TODO)
+## Sprint V6.1-UI: Interfaces Visuales de Recurrentes V6.1 (ESTADO: REVIEW)
 **Meta:** Diseño e implementación de la experiencia de usuario y vistas de Jetpack Compose para configurar y revisar reglas y ocurrencias pendientes.
 
 > [!IMPORTANT]
-> **Decisiones visuales pendientes:**
-> 1. Ubicación exacta del acceso a la creación de regla: ¿Botón flotante (FAB) o botón de acción integrado en cabecera de "Mis reglas"?
-> 2. Formato de la revisión individual de una ocurrencia pendiente: **Decidido (2026-11-24):** Modal Bottom Sheet sobre la bandeja.
+> **Decisiones visuales cerradas:**
+> 1. Acceso a creación de regla desde `RecurrenceScreen` y mediante «Hacer recurrente» (`V6-25`) en el panel de detalles de gasto/ingreso hacia la ruta dedicada `RecurrenceFormScreen`.
+> 2. Formato de la revisión individual de una ocurrencia pendiente: **Decidido (2026-11-24):** `ModalBottomSheet` sobre la bandeja.
 
-### Historias pendientes:
-- [ ] **REC-UI-01 — Crear y editar la configuración visual de una recurrencia (TODO, P1):**
-  - Cabecera con título dinámico, datos principales (Tipo, Concepto, Importe, Categoría), cuentas dinámicas (Pagadora/Responsable vs Destinataria), programación con 4 frecuencias y previsualización de próxima ejecución con aclaración de días 29/30/31.
-  - Modos Automático y Pendiente con explicaciones descriptivas.
-  - Aviso en edición de impacto exclusivo en futuras ocurrencias.
-  - Validaciones de formulario con errores en línea y adaptabilidad compacta (Galaxy S25).
-  - Pruebas UI Compose y preservación de estado.
-- [ ] **REC-UI-02 — Configuración visual de la Lista de reglas (TODO, P1):** Filtros por estado, tarjetas resumen y acciones de ciclo de vida.
-- [ ] **REC-UI-03 — Configuración visual del Detalle de regla (TODO, P1):** Vista detallada e historial de ocurrencias vinculadas.
-- [ ] **REC-UI-04 — Configuración visual de la Bandeja de pendientes (TODO, P1):** Lista de pendientes con tarjetas de instantánea y acciones rápidas.
-- [ ] **REC-UI-05 — Configuración visual de Revisión individual (TODO, P1):** Pantalla/diálogo de edición de fecha e importe antes de confirmar.
-- [ ] **REC-UI-06 — Configuración visual de Revisión y confirmación múltiple (TODO, P1):** Selección en lote, pantalla de revisión previa con total y confirmación atómica.
+### Historias implementadas (pendiente QA visual en dispositivo):
+- [x] **REC-UI-01 — Crear y editar la configuración visual de una recurrencia (REVIEW, P1):**
+  - Pantalla dedicada `RecurrenceFormScreen` + `RecurrenceFormViewModel` con título dinámico, cuentas Pagadora/Responsable vs Destinataria, 4 frecuencias, modos Automático/Pendiente y aviso de impacto en futuras ocurrencias.
+- [x] **REC-UI-02 — Configuración visual de la Lista de reglas (REVIEW, P1):** Filtros por estado, tarjetas resumen, paleta V6 y acciones de ciclo de vida.
+- [x] **REC-UI-03 — Configuración visual del Detalle de regla (REVIEW, P1):** Vista detallada en hoja modal con acceso a Editar e historial de ocurrencias vinculadas.
+- [x] **REC-UI-04 — Configuración visual de la Bandeja de pendientes (REVIEW, P1):** Lista de pendientes con tarjetas de instantánea y acciones rápidas (Confirmar, Posponer, Omitir, Revisar).
+- [x] **REC-UI-05 — Configuración visual de Revisión individual (REVIEW, P1):** `ModalBottomSheet` de edición de fecha e importe antes de confirmar.
+- [x] **REC-UI-06 — Configuración visual de Revisión y confirmación múltiple (REVIEW, P1):** Confirmación múltiple desde la bandeja con ejecución atómica e idempotente.
 
 ---
 
@@ -161,29 +157,29 @@
   - 112 pruebas unitarias pasando al 100% en verde.
 
 ### Historias pendientes:
-- [ ] **V6-16 — Aplicación del sistema visual a Movimientos y Detalle de movimiento (TODO, P1):**
-  - Paleta azul petróleo, blanco roto y máscara `"•••• €"` en importes con privacidad activa.
+- [x] **V6-16 — Aplicación del sistema visual a Movimientos y Detalle de movimiento (REVIEW, P1):**
+  - Paleta azul petróleo, blanco roto, tarjetas con borde fino, botones pill y máscara `"•••• €"` en importes con privacidad activa (`HistoryScreen` y `MovementDetailScreen`); pendiente QA visual en dispositivo.
 - [ ] **V6-17 — Aplicación del sistema visual a Análisis: categorías y evolución (TODO, P1):**
   - Paleta azul petróleo y supresión de valores monetarios en gráfico de barras y anillo con privacidad activa.
 - [ ] **V6-18 — Aplicación del sistema visual a Nuevo Gasto y Nuevo Ingreso (TODO, P1):**
-  - Paleta azul petróleo en selectores, teclado numérico de 48 dp y visibilidad de Guardar con teclado activo.
-- [ ] **V6-19 — Aplicación del sistema visual a Cuentas, Adelantos, Transferencias y Ajustes (TODO, P1):**
-  - Paleta azul petróleo y máscara `"•••• €"` en saldos y deudas.
-- [ ] **V6-20 — Aplicación del sistema visual a Categorías, Ajustes de Cuentas y Datos (TODO, P1):**
-  - Paleta azul petróleo en hub de ajustes, gestión de categorías y copia/restauración JSON.
-- [ ] **V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (TODO, P1):**
-  - Paleta azul petróleo y máscara `"•••• €"` en importes previstos/pendientes de recurrentes.
+  - Paleta azul petróleo en selectores, teclado numérico de 48 dp (incluyendo `+`/`−`) y visibilidad de Guardar con teclado activo.
+- [x] **V6-19 — Aplicación del sistema visual a Cuentas, Adelantos, Transferencias y Ajustes (REVIEW, P1):**
+  - Paleta azul petróleo, tarjetas con borde fino, botones pill, feedback háptico y máscara `"•••• €"` en saldos, saldo inicial y deudas (`AccountDetailScreen`, `AdvancesScreen`, `TransferScreen`, `SettingsScreen`); pendiente QA visual en dispositivo.
+- [x] **V6-20 — Aplicación del sistema visual a Categorías, Ajustes de Cuentas y Datos (REVIEW, P1):**
+  - Paleta `FintechTheme.colors.*` (compatible con modo claro/oscuro), tarjetas `16.dp` con borde fino y feedback háptico en `CategoriesScreen`, `AccountsSettingsScreen` y `DataSecurityScreen`; pendiente QA visual en dispositivo.
+- [x] **V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (REVIEW, P1):**
+  - Paleta azul petróleo y máscara `"•••• €"` en importes previstos/pendientes de recurrentes (`RecurrenceScreen`, `RecurrenceFormScreen`); pendiente QA visual en dispositivo.
 
 ---
 
 ## Sprint Bugs Batman QA (ESTADO: EN PROGRESO)
-Fuente: [BUGS_BATMAN_QA.md](BUGS_BATMAN_QA.md).
+Fuente: [BUGS_BATMAN_QA.md](BUGS_BATMAN_QA.md). **Suite actual:** 141 tests unitarios pasando en verde, `lintDebug` sin errores y `assembleDebug` correcto.
 - [x] BATMAN-001: Corregido `gradlew` para Linux y JDK 21 en CI (`516ca7b`); pendiente confirmación en GitHub Actions.
-- [ ] BATMAN-002: El detalle de "Saldo" puede mostrar operaciones ajenas al cálculo (transferencias, devoluciones, ajustes).
+- [x] BATMAN-002: Corregido en código (`MovementTypeFilter.ANALYSIS_BALANCE` y transferencias Opción A en `ComputeAnalysisUseCase` con tests); pendiente cierre QA en dispositivo.
 - [x] BATMAN-003: Recálculo mensual al cambiar de mes en Inicio (`2009df9`); pendiente verificación QA.
 - [x] BATMAN-004: Conectado `onRecurringClick` en Inicio (`8e3ae8f`); pendiente verificación QA en dispositivo.
-- [ ] BATMAN-005: Editar una regla oculta el formulario al intentar guardar en lugar de mantenerlo si hay error.
-- [ ] BATMAN-006: Guardar una regla pausada o archivada la reactiva silenciosamente.
+- [x] BATMAN-005: Corregido en código (`RecurrenceFormScreen` dedicada y cierre exclusivo tras éxito); pendiente cierre QA en dispositivo.
+- [x] BATMAN-006: Corregido en código (`ManageRecurrenceRulesUseCase.updateRule` preserva `status` y `createdAt`); pendiente cierre QA en dispositivo.
 
 
 

@@ -38,6 +38,13 @@ class SettingsViewModel @Inject constructor(
             initialValue = AppThemeMode.SYSTEM,
         )
 
+    val lastBackupTimestamp: StateFlow<Long?> = userPreferencesRepository.observeLastBackupTimestamp()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
     init {
         checkPermissionAndSync()
     }

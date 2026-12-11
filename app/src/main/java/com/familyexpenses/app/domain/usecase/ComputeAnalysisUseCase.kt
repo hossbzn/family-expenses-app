@@ -1,8 +1,10 @@
 package com.familyexpenses.app.domain.usecase
 
 import com.familyexpenses.app.core.model.TransactionType
+import com.familyexpenses.app.core.model.TransferType
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.data.local.entity.TransactionEntity
+import com.familyexpenses.app.data.local.entity.TransferEntity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -61,10 +63,13 @@ class ComputeAnalysisUseCase @Inject constructor(
         seriesType: AnalysisSeriesType,
         today: LocalDate = LocalDate.now(),
         zoneId: ZoneId = ZoneId.systemDefault(),
+        transfers: List<TransferEntity> = emptyList(),
     ): AnalysisResult {
         val (periodStart, periodEnd) = filterMovementsUseCase.resolveDateRange(periodFilter)
 
-        // Excluir TransactionType.ADJUSTMENT; transferencias y ajustes de saldo no existen aquí
+        // Excluir TransactionType.ADJUSTMENT y TransferType.REIMBURSEMENT.
+        // TransferType.NORMAL solo cuenta al filtrar por una cuenta concreta (Opción A):
+        // entrante = ingreso en destino, saliente = gasto en origen; en "Todas" se netea a 0.
         val matchingTransactions = transactions.filter { tx ->
             val matchesType = when (seriesType) {
                 AnalysisSeriesType.EXPENSES -> tx.type == TransactionType.EXPENSE
@@ -81,12 +86,43 @@ class ComputeAnalysisUseCase @Inject constructor(
             !txDate.isBefore(periodStart) && !txDate.isAfter(periodEnd)
         }
 
+        val matchingTransfers: List<TransferAnalysisEntry> = when (accountFilter) {
+            MovementAccountFilter.All -> emptyList()
+            is MovementAccountFilter.Account -> {
+                val accountId = accountFilter.accountId
+                transfers.mapNotNull { transfer ->
+                    if (transfer.type != TransferType.NORMAL) return@mapNotNull null
+                    if (transfer.sourceAccountId == transfer.destinationAccountId) return@mapNotNull null
+                    val transferDate = Instant.ofEpochMilli(transfer.occurredAt).atZone(zoneId).toLocalDate()
+                    if (transferDate.isBefore(periodStart) || transferDate.isAfter(periodEnd)) return@mapNotNull null
+
+                    val isIncoming = transfer.destinationAccountId == accountId
+                    val isOutgoing = transfer.sourceAccountId == accountId
+                    val applies = when (seriesType) {
+                        AnalysisSeriesType.INCOMES -> isIncoming
+                        AnalysisSeriesType.EXPENSES -> isOutgoing
+                        AnalysisSeriesType.BALANCE -> isIncoming || isOutgoing
+                    }
+                    if (!applies) return@mapNotNull null
+
+                    TransferAnalysisEntry(
+                        amountMinor = transfer.amountMinor,
+                        isIncoming = isIncoming,
+                        date = transferDate,
+                    )
+                }
+            }
+        }
+
         val totalIncomesMinor = matchingTransactions
             .filter { it.type == TransactionType.INCOME }
-            .sumOf { it.amountMinor }
+            .sumOf { it.amountMinor } +
+            matchingTransfers.filter { it.isIncoming }.sumOf { it.amountMinor }
+
         val totalExpensesMinor = matchingTransactions
             .filter { it.type == TransactionType.EXPENSE }
-            .sumOf { it.amountMinor }
+            .sumOf { it.amountMinor } +
+            matchingTransfers.filter { !it.isIncoming }.sumOf { it.amountMinor }
 
         val totalMinor = when (seriesType) {
             AnalysisSeriesType.EXPENSES -> totalExpensesMinor
@@ -100,7 +136,7 @@ class ComputeAnalysisUseCase @Inject constructor(
         }
         val categoryMap = categories.associateBy { it.id }
 
-        val categorySlices = matchingTransactions
+        val txCategorySlices = matchingTransactions
             .groupBy { it.categoryId }
             .map { (categoryId, txs) ->
                 val cat = categoryMap[categoryId]
@@ -123,6 +159,33 @@ class ComputeAnalysisUseCase @Inject constructor(
                     transactionCount = txs.size,
                 )
             }
+
+        val transferSlice = if (matchingTransfers.isNotEmpty()) {
+            val transferSum = if (seriesType == AnalysisSeriesType.BALANCE) {
+                matchingTransfers.sumOf { if (it.isIncoming) it.amountMinor else -it.amountMinor }
+            } else {
+                matchingTransfers.sumOf { it.amountMinor }
+            }
+            val pct = if (grossTotalMinor > 0L) {
+                (abs(transferSum).toDouble() * 100.0 / grossTotalMinor.toDouble()).toFloat()
+            } else {
+                0f
+            }
+            listOf(
+                AnalysisCategorySlice(
+                    categoryId = TRANSFERS_SLICE_CATEGORY_ID,
+                    categoryName = "Transferencias",
+                    categoryIcon = "swap_horiz",
+                    amountMinor = transferSum,
+                    percentage = pct,
+                    transactionCount = matchingTransfers.size,
+                ),
+            )
+        } else {
+            emptyList()
+        }
+
+        val categorySlices = (txCategorySlices + transferSlice)
             .sortedWith(
                 compareByDescending<AnalysisCategorySlice> { abs(it.amountMinor) }
                     .thenBy { it.categoryName },
@@ -147,20 +210,28 @@ class ComputeAnalysisUseCase @Inject constructor(
                 val bucketTxs = txsWithDate.filter { (_, date) ->
                     !date.isBefore(spec.startDate) && !date.isAfter(spec.endDate)
                 }
-                val bucketAmount = if (seriesType == AnalysisSeriesType.BALANCE) {
+                val bucketTransfers = matchingTransfers.filter { transfer ->
+                    !transfer.date.isBefore(spec.startDate) && !transfer.date.isAfter(spec.endDate)
+                }
+                val txAmount = if (seriesType == AnalysisSeriesType.BALANCE) {
                     bucketTxs.sumOf { (tx, _) ->
                         if (tx.type == TransactionType.INCOME) tx.amountMinor else -tx.amountMinor
                     }
                 } else {
                     bucketTxs.sumOf { (tx, _) -> tx.amountMinor }
                 }
+                val transferAmount = if (seriesType == AnalysisSeriesType.BALANCE) {
+                    bucketTransfers.sumOf { if (it.isIncoming) it.amountMinor else -it.amountMinor }
+                } else {
+                    bucketTransfers.sumOf { it.amountMinor }
+                }
                 AnalysisEvolutionBucket(
                     label = spec.label,
                     fullLabel = spec.fullLabel,
                     startDate = spec.startDate,
                     endDate = spec.endDate,
-                    amountMinor = bucketAmount,
-                    transactionCount = bucketTxs.size,
+                    amountMinor = txAmount + transferAmount,
+                    transactionCount = bucketTxs.size + bucketTransfers.size,
                 )
             }
         }
@@ -175,12 +246,22 @@ class ComputeAnalysisUseCase @Inject constructor(
         return AnalysisResult(
             totalMinor = totalMinor,
             averagePerBucketMinor = averageMinor,
-            transactionCount = matchingTransactions.size,
+            transactionCount = matchingTransactions.size + matchingTransfers.size,
             categorySlices = categorySlices,
             evolutionBuckets = evolutionBuckets,
             totalIncomesMinor = totalIncomesMinor,
             totalExpensesMinor = totalExpensesMinor,
         )
+    }
+
+    private data class TransferAnalysisEntry(
+        val amountMinor: Long,
+        val isIncoming: Boolean,
+        val date: LocalDate,
+    )
+
+    companion object {
+        const val TRANSFERS_SLICE_CATEGORY_ID = "__transfers__"
     }
 
     private data class BucketSpec(

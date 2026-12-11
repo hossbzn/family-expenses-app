@@ -194,10 +194,21 @@ class HomeViewModelTest {
             override fun setAccountIcon(accountId: String, icon: String) {}
         }
 
+        val fakeDetectedPaymentDao = object : com.familyexpenses.app.data.local.dao.DetectedPaymentDao {
+            override fun observePendingPayments(): Flow<List<com.familyexpenses.app.data.local.entity.DetectedPaymentEntity>> = flowOf(emptyList())
+            override fun observePendingCount(): Flow<Int> = flowOf(0)
+            override suspend fun insert(payment: com.familyexpenses.app.data.local.entity.DetectedPaymentEntity) {}
+            override suspend fun findRecentDuplicate(amountMinor: Long, minTimestamp: Long, maxTimestamp: Long): com.familyexpenses.app.data.local.entity.DetectedPaymentEntity? = null
+            override suspend fun updateStatus(id: String, status: com.familyexpenses.app.core.model.DetectedPaymentStatus, linkedTransactionId: String?) {}
+            override suspend fun getById(id: String): com.familyexpenses.app.data.local.entity.DetectedPaymentEntity? = null
+            override suspend fun dismissAllPending() {}
+        }
+
         viewModel = HomeViewModel(
             getDashboardSummaryUseCase = getDashboardSummaryUseCase,
             getHistoryUseCase = GetHistoryUseCase(historyRepository),
             recurrenceOccurrenceDao = fakeOccurrenceDao,
+            detectedPaymentDao = fakeDetectedPaymentDao,
             expenseRepository = expenseRepository,
             userPreferencesRepository = fakePreferences,
         )

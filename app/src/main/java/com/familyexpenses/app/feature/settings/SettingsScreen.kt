@@ -63,6 +63,10 @@ import com.familyexpenses.app.core.model.AppThemeMode
 import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.ui.theme.FintechTheme
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun SettingsRoute(
@@ -70,22 +74,26 @@ fun SettingsRoute(
     onCategoriesClick: () -> Unit,
     onAccountsClick: () -> Unit,
     onRecurrenceClick: () -> Unit,
+    onDetectedPaymentsClick: () -> Unit = {},
     onDataSecurityClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val notificationsEnabled by viewModel.notificationsEnabled.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val lastBackupTimestamp by viewModel.lastBackupTimestamp.collectAsStateWithLifecycle()
 
     SettingsScreen(
         onBack = onBack,
         onCategoriesClick = onCategoriesClick,
         onAccountsClick = onAccountsClick,
         onRecurrenceClick = onRecurrenceClick,
+        onDetectedPaymentsClick = onDetectedPaymentsClick,
         onDataSecurityClick = onDataSecurityClick,
         notificationsEnabled = notificationsEnabled,
         onNotificationsToggle = viewModel::setNotificationsEnabled,
         themeMode = themeMode,
         onThemeModeSelected = viewModel::setThemeMode,
+        lastBackupTimestamp = lastBackupTimestamp,
     )
 }
 
@@ -96,11 +104,13 @@ fun SettingsScreen(
     onCategoriesClick: () -> Unit,
     onAccountsClick: () -> Unit,
     onRecurrenceClick: () -> Unit,
+    onDetectedPaymentsClick: () -> Unit = {},
     onDataSecurityClick: () -> Unit,
     notificationsEnabled: Boolean = true,
     onNotificationsToggle: (Boolean) -> Unit = {},
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     onThemeModeSelected: (AppThemeMode) -> Unit = {},
+    lastBackupTimestamp: Long? = null,
 ) {
     var showAboutDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -177,6 +187,14 @@ fun SettingsScreen(
                 )
             }
             item {
+                SettingsRowCard(
+                    icon = Icons.Default.Notifications,
+                    title = "Detección de pagos",
+                    subtitle = "Curve, Samsung Pay, Google Wallet y Crypto.com",
+                    onClick = onDetectedPaymentsClick,
+                )
+            }
+            item {
                 SettingsSwitchRowCard(
                     icon = Icons.Default.Notifications,
                     title = "Notificaciones de pendientes",
@@ -200,10 +218,21 @@ fun SettingsScreen(
                 )
             }
             item {
+                val backupSubtitle = if (lastBackupTimestamp != null) {
+                    val formatted = remember(lastBackupTimestamp) {
+                        Instant.ofEpochMilli(lastBackupTimestamp)
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDate()
+                            .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale("es", "ES")))
+                    }
+                    "Última copia: $formatted · Exportación CSV y JSON"
+                } else {
+                    "Sin copia registrada · Exportación CSV y JSON"
+                }
                 SettingsRowCard(
                     icon = Icons.Default.Storage,
                     title = "Datos y seguridad",
-                    subtitle = "Exportación CSV, copia de seguridad portable y restauración",
+                    subtitle = backupSubtitle,
                     onClick = onDataSecurityClick,
                 )
             }

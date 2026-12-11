@@ -41,6 +41,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,14 +51,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.domain.model.MovementKind
-import com.familyexpenses.app.ui.theme.OffWhiteBackground
-import com.familyexpenses.app.ui.theme.OutlineBorder
-import com.familyexpenses.app.ui.theme.PetroleumBlueContainer
-import com.familyexpenses.app.ui.theme.PetroleumBluePrimary
-import com.familyexpenses.app.ui.theme.PureWhiteSurface
-import java.text.NumberFormat
-import java.util.Currency
-import java.util.Locale
+import com.familyexpenses.app.ui.theme.FintechTheme
 import kotlin.math.abs
 
 @Composable
@@ -88,7 +83,10 @@ fun AdvancesScreen(
     onReimburseClick: () -> Unit,
     onMovementClick: (kind: MovementKind, id: String) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+
     Scaffold(
+        containerColor = FintechTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -106,8 +104,9 @@ fun AdvancesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = FintechTheme.colors.background,
+                    titleContentColor = FintechTheme.colors.textPrimary,
+                    navigationIconContentColor = FintechTheme.colors.textPrimary,
                 ),
             )
         },
@@ -123,7 +122,10 @@ fun AdvancesScreen(
                 advancesCount = uiState.advancesCount,
                 reimbursementsCount = uiState.reimbursementsCount,
                 privacyModeEnabled = uiState.privacyModeEnabled,
-                onReimburseClick = onReimburseClick,
+                onReimburseClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onReimburseClick()
+                },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
 
@@ -138,24 +140,33 @@ fun AdvancesScreen(
                     label = "Todos",
                     selected = uiState.selectedFilter == AdvancesHistoryFilter.ALL,
                     modifier = Modifier.weight(1f),
-                    onClick = { onFilterSelected(AdvancesHistoryFilter.ALL) },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onFilterSelected(AdvancesHistoryFilter.ALL)
+                    },
                 )
                 AdvanceFilterChip(
                     label = "Adelantos",
                     selected = uiState.selectedFilter == AdvancesHistoryFilter.ADVANCES,
                     modifier = Modifier.weight(1f),
-                    onClick = { onFilterSelected(AdvancesHistoryFilter.ADVANCES) },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onFilterSelected(AdvancesHistoryFilter.ADVANCES)
+                    },
                 )
                 AdvanceFilterChip(
                     label = "Devoluciones",
                     selected = uiState.selectedFilter == AdvancesHistoryFilter.REIMBURSEMENTS,
                     modifier = Modifier.weight(1f),
-                    onClick = { onFilterSelected(AdvancesHistoryFilter.REIMBURSEMENTS) },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onFilterSelected(AdvancesHistoryFilter.REIMBURSEMENTS)
+                    },
                 )
             }
 
             Spacer(modifier = Modifier.height(6.dp))
-            HorizontalDivider(color = Color(0xFFEEEEEE))
+            HorizontalDivider(color = FintechTheme.colors.divider)
 
             // 3. Historial cronológico único con trazabilidad al origen
             if (uiState.items.isEmpty()) {
@@ -172,7 +183,7 @@ fun AdvancesScreen(
                             AdvancesHistoryFilter.REIMBURSEMENTS -> "No hay devoluciones registradas."
                         },
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.Gray,
+                        color = FintechTheme.colors.textSecondary,
                     )
                 }
             } else {
@@ -190,7 +201,7 @@ fun AdvancesScreen(
                             onClick = { onMovementClick(item.kind, item.id) },
                         )
                         HorizontalDivider(
-                            color = OutlineBorder,
+                            color = FintechTheme.colors.divider,
                             modifier = Modifier.padding(start = 60.dp, end = 16.dp),
                         )
                     }
@@ -213,12 +224,12 @@ private fun NetDebtSummaryCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = PureWhiteSurface,
-            contentColor = PetroleumBluePrimary,
+            containerColor = FintechTheme.colors.surface,
+            contentColor = FintechTheme.colors.textPrimary,
         ),
-        border = BorderStroke(1.dp, OutlineBorder),
+        border = BorderStroke(1.dp, FintechTheme.colors.outline),
     ) {
         Column(
             modifier = Modifier
@@ -244,13 +255,13 @@ private fun NetDebtSummaryCard(
                 Icon(
                     imageVector = if (hasDebt) Icons.Default.SwapHoriz else Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = PetroleumBluePrimary,
+                    tint = if (hasDebt) FintechTheme.colors.primary else FintechTheme.colors.incomeGreen,
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
                     text = statusTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = PetroleumBluePrimary,
+                    color = FintechTheme.colors.textPrimary,
                 )
             }
 
@@ -261,13 +272,13 @@ private fun NetDebtSummaryCard(
                     fontWeight = FontWeight.Bold,
                     fontSize = 34.sp,
                 ),
-                color = PetroleumBluePrimary,
+                color = FintechTheme.colors.textPrimary,
             )
 
             Text(
                 text = "$statusSubtitle · $advancesCount adelantos, $reimbursementsCount devoluciones",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray,
+                color = FintechTheme.colors.textSecondary,
             )
 
             if (hasDebt) {
@@ -276,11 +287,11 @@ private fun NetDebtSummaryCard(
                     onClick = onReimburseClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(10.dp),
+                        .heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PetroleumBluePrimary,
-                        contentColor = Color.White,
+                        containerColor = FintechTheme.colors.primary,
+                        contentColor = FintechTheme.colors.onPrimary,
                     ),
                 ) {
                     Text(
@@ -302,10 +313,10 @@ private fun AdvanceFilterChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) PetroleumBluePrimary else PureWhiteSurface,
-        border = BorderStroke(1.dp, if (selected) PetroleumBluePrimary else OutlineBorder),
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = RoundedCornerShape(50),
+        color = if (selected) FintechTheme.colors.primary else FintechTheme.colors.surface,
+        border = BorderStroke(1.dp, if (selected) FintechTheme.colors.primary else FintechTheme.colors.outline),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -313,7 +324,7 @@ private fun AdvanceFilterChip(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 ),
-                color = if (selected) Color.White else PetroleumBluePrimary,
+                color = if (selected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -342,8 +353,8 @@ private fun AdvanceHistoryRow(
         ) {
             Surface(
                 modifier = Modifier.size(36.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = PetroleumBlueContainer,
+                shape = RoundedCornerShape(12.dp),
+                color = if (item.isReimbursement) FintechTheme.colors.incomeContainer else FintechTheme.colors.primaryContainer,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -353,7 +364,7 @@ private fun AdvanceHistoryRow(
                             Icons.Default.SwapHoriz
                         },
                         contentDescription = null,
-                        tint = PetroleumBluePrimary,
+                        tint = if (item.isReimbursement) FintechTheme.colors.onIncomeContainer else FintechTheme.colors.onPrimaryContainer,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -373,7 +384,7 @@ private fun AdvanceHistoryRow(
                     Text(
                         text = item.title,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = PetroleumBluePrimary,
+                        color = FintechTheme.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -384,24 +395,17 @@ private fun AdvanceHistoryRow(
                         amountMinor = item.amountMinor,
                         isPrivacyModeEnabled = privacyModeEnabled,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = PetroleumBluePrimary,
+                        color = FintechTheme.colors.textPrimary,
                     )
                 }
                 Text(
                     text = item.subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = FintechTheme.colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
     }
-}
-
-private fun formatCurrency(minorAmount: Long): String {
-    val formatter = NumberFormat.getCurrencyInstance(Locale("es", "ES")).apply {
-        currency = Currency.getInstance("EUR")
-    }
-    return formatter.format(minorAmount / 100.0)
 }

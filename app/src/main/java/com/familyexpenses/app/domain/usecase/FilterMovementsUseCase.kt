@@ -20,6 +20,7 @@ enum class MovementTypeFilter {
     ADVANCES,
     TRANSFERS,
     REIMBURSEMENTS,
+    ANALYSIS_BALANCE,
 }
 
 sealed interface MovementPeriodFilter {
@@ -49,7 +50,7 @@ class FilterMovementsUseCase @Inject constructor() {
 
         return items.filter { item ->
             matchesAccount(item, criteria.accountFilter) &&
-                matchesType(item, criteria.typeFilter) &&
+                matchesType(item, criteria.typeFilter, criteria.accountFilter) &&
                 matchesCategory(item, criteria.categoryId) &&
                 matchesPeriod(item.occurredAt, startDate, endDate, zoneId) &&
                 matchesSearch(item, trimmedQuery)
@@ -75,6 +76,7 @@ class FilterMovementsUseCase @Inject constructor() {
     private fun matchesType(
         item: HistoryItem,
         typeFilter: MovementTypeFilter,
+        accountFilter: MovementAccountFilter,
     ): Boolean = when (typeFilter) {
         MovementTypeFilter.ALL -> true
         MovementTypeFilter.EXPENSES -> item.kind == MovementKind.EXPENSE
@@ -82,6 +84,11 @@ class FilterMovementsUseCase @Inject constructor() {
         MovementTypeFilter.ADVANCES -> item.kind == MovementKind.EXPENSE && item.isAdvance
         MovementTypeFilter.TRANSFERS -> item.kind == MovementKind.NORMAL_TRANSFER
         MovementTypeFilter.REIMBURSEMENTS -> item.kind == MovementKind.REIMBURSEMENT
+        MovementTypeFilter.ANALYSIS_BALANCE -> when (item.kind) {
+            MovementKind.EXPENSE, MovementKind.INCOME -> true
+            MovementKind.NORMAL_TRANSFER -> accountFilter is MovementAccountFilter.Account
+            MovementKind.REIMBURSEMENT -> false
+        }
     }
 
     private fun matchesCategory(

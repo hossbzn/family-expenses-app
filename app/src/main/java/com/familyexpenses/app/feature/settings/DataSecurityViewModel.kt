@@ -2,6 +2,7 @@ package com.familyexpenses.app.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.domain.usecase.BackupRestoreUseCase
 import com.familyexpenses.app.domain.usecase.BackupValidationPreview
 import com.familyexpenses.app.domain.usecase.ExportCsvUseCase
@@ -37,6 +38,7 @@ sealed interface DataSecurityEvent {
 class DataSecurityViewModel @Inject constructor(
     private val exportCsvUseCase: ExportCsvUseCase,
     private val backupRestoreUseCase: BackupRestoreUseCase,
+    private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(DataSecurityUiState())
@@ -169,7 +171,10 @@ class DataSecurityViewModel @Inject constructor(
         state.update { it.copy(pendingRestore = null) }
     }
 
-    fun onFileWriteResult(success: Boolean, message: String) {
+    fun onFileWriteResult(success: Boolean, message: String, isBackup: Boolean = false) {
+        if (success && isBackup) {
+            userPreferencesRepository.setLastBackupTimestamp(System.currentTimeMillis())
+        }
         state.update {
             it.copy(
                 statusMessage = message,

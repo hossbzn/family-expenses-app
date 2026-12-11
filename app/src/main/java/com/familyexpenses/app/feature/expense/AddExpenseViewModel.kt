@@ -84,10 +84,14 @@ class AddExpenseViewModel @Inject constructor(
             null
         }
 
+        val (displayAmount, expressionSubtitle) = NumericKeypadHandler.formatExpressionDisplay(form.amountInput)
+        val evaluatedMinor = NumericKeypadHandler.evaluateExpressionMinor(form.amountInput)
+
         AddExpenseUiState(
             amountInput = form.amountInput,
             amountMinor = amountMinor,
-            displayAmount = NumericKeypadHandler.formatDisplay(form.amountInput),
+            displayAmount = displayAmount,
+            expressionSubtitle = expressionSubtitle,
             accounts = accounts.filter { !it.isArchived },
             payingAccountId = activePayingId,
             responsibleAccountId = activeResponsibleId,
@@ -102,7 +106,7 @@ class AddExpenseViewModel @Inject constructor(
             isSaving = form.isSaving,
             showDiscardDialog = form.showDiscardDialog,
             errorMessage = form.errorMessage,
-            isSaveEnabled = amountMinor > 0L && activeCategoryId.isNotBlank() && !form.isSaving,
+            isSaveEnabled = evaluatedMinor != null && evaluatedMinor > 0L && activeCategoryId.isNotBlank() && !form.isSaving,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -133,6 +137,13 @@ class AddExpenseViewModel @Inject constructor(
     fun onBackspace() {
         inputState.update { state ->
             val updated = NumericKeypadHandler.onBackspace(state.amountInput)
+            state.copy(amountInput = updated, errorMessage = null)
+        }
+    }
+
+    fun onOperator(operator: Char) {
+        inputState.update { state ->
+            val updated = NumericKeypadHandler.onOperator(state.amountInput, operator)
             state.copy(amountInput = updated, errorMessage = null)
         }
     }
@@ -269,6 +280,7 @@ data class AddExpenseUiState(
     val amountInput: String = "0",
     val amountMinor: Long = 0L,
     val displayAmount: String = "0 €",
+    val expressionSubtitle: String? = null,
     val accounts: List<AccountEntity> = emptyList(),
     val payingAccountId: String = "",
     val responsibleAccountId: String = "",

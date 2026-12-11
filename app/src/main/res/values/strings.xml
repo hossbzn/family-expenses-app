@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Family Expenses</string>
+    <string name="shortcut_expense_short">Nuevo gasto</string>
+    <string name="shortcut_expense_long">Registrar un nuevo gasto</string>
+    <string name="shortcut_income_short">Nuevo ingreso</string>
+    <string name="shortcut_income_long">Registrar un nuevo ingreso</string>
 </resources>

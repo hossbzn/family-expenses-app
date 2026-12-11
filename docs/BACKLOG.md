@@ -293,9 +293,9 @@
 - [x] No modificar datos contables de Room, exportaciones CSV ni backups JSON, ni presentarlo como cifrado/seguridad.
 - [x] 112 pruebas unitarias pasando al 100% en verde.
 
-### V6-16 — Aplicación del sistema visual a Movimientos y Detalle de movimiento (TODO, P1)
-- [ ] Aplicar fondo blanco roto, azul petróleo en chips/cabecera y máscara `"•••• €"` en importes con privacidad activa.
-- [ ] **Pruebas necesarias:** Tests de UI Compose para renderizado de lista y detalle con la nueva paleta.
+### V6-16 — Aplicación del sistema visual a Movimientos y Detalle de movimiento (REVIEW, P1)
+- [x] Aplicar fondo blanco roto (`OffWhiteBackground`), tarjetas blancas con borde fino, azul petróleo en chips/cabecera, botones pill y máscara `"•••• €"` en importes con privacidad activa (`HistoryScreen` y `MovementDetailScreen`).
+- [ ] **Pruebas necesarias:** Tests de UI Compose y verificación visual en dispositivo/emulador para renderizado de lista y detalle con la nueva paleta.
 
 ### V6-17 — Aplicación del sistema visual a Análisis (TODO, P1)
 - [ ] Aplicar azul petróleo a anillo y gráficos de barras. Ocultar escalas y valores monetarios con privacidad activa.
@@ -319,17 +319,17 @@
 - [ ] No incluir en esta historia el escaneo de tickets ni la creación de recurrentes: deberán integrarse después mediante sus historias específicas sin volver a alargar el formulario principal.
 - [ ] **Pruebas necesarias:** Tests unitarios del evaluador de expresiones; tests de ViewModel para gasto e ingreso; tests UI Compose a 360/412 dp y con texto ampliado; restauración de estado del panel de Detalles; privacidad; y QA funcional en emulador verificando que teclado y Guardar son accesibles.
 
-### V6-19 — Aplicación del sistema visual a Cuentas, Adelantos, Transferencias y Ajustes (TODO, P1)
-- [ ] Aplicar paleta azul petróleo y máscara `"•••• €"` en saldos y deudas con privacidad activa.
-- [ ] **Pruebas necesarias:** Tests de UI Compose de cuentas y transferencias.
+### V6-19 — Aplicación del sistema visual a Cuentas, Adelantos, Transferencias y Ajustes (REVIEW, P1)
+- [x] Aplicar paleta azul petróleo, tarjetas con borde fino, botones pill, feedback háptico y máscara `"•••• €"` en saldos, saldo inicial y deudas con privacidad activa (`AccountDetailScreen`, `AdvancesScreen`, `TransferScreen`, `SettingsScreen`).
+- [ ] **Pruebas necesarias:** Tests de UI Compose y verificación visual en dispositivo/emulador de cuentas y transferencias (`TransferViewModelTest` con privacidad verificado).
 
-### V6-20 — Aplicación del sistema visual a Categorías, Ajustes de Cuentas y Datos (TODO, P1)
-- [ ] Aplicar paleta azul petróleo en gestión de categorías, cuentas y copia/restauración JSON.
-- [ ] **Pruebas necesarias:** Tests de UI Compose en hub de ajustes.
+### V6-20 — Aplicación del sistema visual a Categorías, Ajustes de Cuentas y Datos (REVIEW, P1)
+- [x] Aplicar paleta `FintechTheme.colors.*` (modo claro/oscuro), tarjetas `16.dp` con borde fino, botones pill y feedback háptico en gestión de categorías, cuentas y copia/restauración JSON (`CategoriesScreen`, `AccountsSettingsScreen`, `DataSecurityScreen`).
+- [ ] **Pruebas necesarias:** Tests de UI Compose y verificación visual en dispositivo/emulador (modo claro y oscuro) en hub de ajustes.
 
-### V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (TODO, P1)
-- [ ] Aplicar paleta azul petróleo y máscara `"•••• €"` en importes previstos/pendientes de recurrentes.
-- [ ] **Pruebas necesarias:** Tests de UI Compose en lista, formulario y bandeja de pendientes de recurrentes.
+### V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (REVIEW, P1)
+- [x] Aplicar paleta azul petróleo (`OffWhiteBackground`, `PetroleumBluePrimary`, tintes semánticos) y máscara `"•••• €"` (`MoneyText`) en importes previstos/pendientes de recurrentes (`RecurrenceScreen`, `RecurrenceFormScreen`).
+- [ ] **Pruebas necesarias:** Tests de UI Compose y verificación visual en dispositivo/emulador en lista, formulario y bandeja de pendientes de recurrentes.
 
 ## P1/P2 — Mejoras UX aprobadas tras uso real (TODO)
 
@@ -351,41 +351,41 @@
 
 - [x] Mostrar en las tarjetas de Familia y Personal el **saldo del mes en curso** como dato único (ej. «Saldo de noviembre»), manteniendo la paridad visual entre ambas cuentas y sin mostrar el dato secundario de saldo disponible en Inicio.
 - [x] Mantener el saldo disponible real acumulado accesible al pulsar cada tarjeta (Detalle de cuenta).
-- [x] Regla contable del saldo mensual en Inicio: `ingresos − gastos` (imputados a `responsibleAccountId`) `+` transferencias normales entrantes `−` transferencias normales salientes del mes en curso; excluir devoluciones de adelanto, ajustes de saldo y meses anteriores. En Análisis las transferencias normales siguen excluidas.
+- [x] Regla contable del saldo mensual en Inicio: `ingresos − gastos` (imputados a `responsibleAccountId`) `+` transferencias normales entrantes `−` transferencias normales salientes del mes en curso; excluir devoluciones de adelanto, ajustes de saldo y meses anteriores. (En Análisis, las transferencias normales cuentan por cuenta concreta bajo Opción A y netean a 0 en `Todas`).
 - [x] Mantener el comportamiento actual de navegación al pulsar una tarjeta de Inicio (abrir Detalle de cuenta).
 - [x] Respetar el Modo de Privacidad (`•••• €`) en las tarjetas.
 - [x] Actualizar `docs/V6_SPEC.md`, `docs/sdd.md`, `docs/Documentacion.md`, `docs/MEJORAS_POTENCIALES.md` y `AGENTS.md` con este criterio.
 - [ ] **Pruebas necesarias:** Tests unitarios (`ComputeMonthlyNetResultUseCaseTest`, `HomeViewModelTest`), `lintDebug` y `assembleDebug` verificados. Pendiente: tests UI Compose en 360–412 dp y validación visual en dispositivo/emulador antes de marcar `DONE`.
 
-### V6-24 — Reorganización de pantallas y formulario compacto de Recurrentes (TODO, P1)
+### V6-24 — Reorganización de pantallas y formulario compacto de Recurrentes (REVIEW, P1)
 **Origen:** `UX-005` y `UX-006` de `MEJORAS_POTENCIALES.md` (coordinar con `V6-21`).
 
 **Como usuario** quiero gestionar mis reglas recurrentes desde pantallas separadas y compactas sin scroll excesivo.
 
-- [ ] Separar la Lista de reglas del Formulario de creación y edición en pantallas dedicadas (evitar apilar el formulario encima de la lista).
-- [ ] Al guardar o cancelar una creación/edición, volver a la lista conservando la pestaña de estado activa y la posición de scroll.
-- [ ] Reducir el desplazamiento vertical agrupando opciones secundarias en secciones plegables o panel inferior y separando claramente Lista, Formulario, Detalle y Bandeja de pendientes.
-- [ ] **Pruebas necesarias:** Tests de UI Compose y navegación en 360–412 dp verificando la separación de pantallas, preservación de pestaña/scroll y ausencia de controles ocultos.
+- [x] Separar la Lista de reglas (`RecurrenceScreen`) del Formulario de creación y edición (`RecurrenceFormScreen` / `RecurrenceFormViewModel`) en pantallas dedicadas.
+- [x] Al guardar o cancelar una creación/edición, volver a la lista conservando la pestaña de estado activa y cerrando solo tras confirmar éxito (`savedEvents`).
+- [x] Reducir el desplazamiento vertical separando Lista, Formulario, Detalle (`ModalBottomSheet`) y Bandeja de pendientes con hojas modales de revisión y posponer.
+- [ ] **Pruebas necesarias:** Tests unitarios y compilación verificados; pendiente verificación visual e interactiva en dispositivo/emulador en 360–412 dp.
 
-### V6-25 — Crear recurrencia desde Nuevo gasto y Nuevo ingreso (TODO, P1)
+### V6-25 — Crear recurrencia desde Nuevo gasto y Nuevo ingreso (REVIEW, P1)
 **Origen:** `UX-004` de `MEJORAS_POTENCIALES.md`. **Dependencias:** `V6-18` y `V6-24`.
 
 **Como usuario** quiero poder convertir un gasto o ingreso en recurrente en el momento de crearlo sin alargar el formulario rápido.
 
-- [ ] Añadir una acción «Hacer recurrente» dentro del panel inferior de Detalles (`ModalBottomSheet`) de Nuevo gasto y Nuevo ingreso.
-- [ ] Al pulsarla, abrir la pantalla dedicada de creación de recurrencia (`V6-24`) precargada con los datos ya introducidos (tipo, importe, categoría, cuentas pagadora/responsable o destinataria, concepto y fecha).
-- [ ] Mantener intacto el flujo rápido en un paso para movimientos puntuales y las reglas contables V6.
-- [ ] **Pruebas necesarias:** Tests unitarios de precarga/mapeo y tests UI Compose verificando el acceso desde Nuevo gasto y Nuevo ingreso sin alterar el diseño compacto.
+- [x] Añadir la acción «Hacer recurrente» dentro del panel inferior de Detalles (`TransactionDetailsBottomSheet`) de Nuevo gasto y Nuevo ingreso.
+- [x] Al pulsarla, abrir `RecurrenceFormScreen` precargada con los datos introducidos (tipo, importe, categoría, cuentas pagadora/responsable o destinataria, concepto y fecha) mediante `FamilyExpensesNavHost` y `RecurrenceFormViewModel`.
+- [x] Mantener intacto el flujo rápido en un paso para movimientos puntuales y las reglas contables V6.
+- [ ] **Pruebas necesarias:** Pendiente verificación interactiva en dispositivo/emulador de la precarga desde Nuevo gasto y Nuevo ingreso.
 
-### V6-26 — Accesos directos (App Shortcuts) para Nuevo gasto y Nuevo ingreso (TODO, P2)
+### V6-26 — Accesos directos (App Shortcuts) para Nuevo gasto y Nuevo ingreso (REVIEW, P2)
 **Origen:** `UX-003` de `MEJORAS_POTENCIALES.md`.
 
 **Como usuario** quiero abrir directamente Nuevo gasto o Nuevo ingreso desde la pantalla de inicio de Android para registrar movimientos en menos pasos.
 
-- [ ] Implementar Android App Shortcuts para «Nuevo gasto» y «Nuevo ingreso» (accesibles al mantener pulsado el icono de la app y fijables en el escritorio).
-- [ ] Cada acceso directo abre directamente el formulario compacto correspondiente (`V6-18`) respetando las últimas selecciones recordadas.
-- [ ] Exigir siempre confirmación explícita pulsando Guardar (nunca registrar un movimiento con un solo toque).
-- [ ] **Pruebas necesarias:** Tests de resolución de intents/rutas de navegación y verificación funcional en emulador/dispositivo Android.
+- [x] Implementar Android App Shortcuts (`shortcuts.xml`, `AndroidManifest.xml`, `MainActivity`) para «Nuevo gasto» y «Nuevo ingreso».
+- [x] Cada acceso directo navega directamente al formulario correspondiente (`FamilyExpensesNavHost`) respetando las últimas selecciones recordadas.
+- [x] Exigir siempre confirmación explícita pulsando Guardar (nunca registrar un movimiento con un solo toque).
+- [ ] **Pruebas necesarias:** Pendiente verificación funcional en launcher de dispositivo/emulador Android.
 
 ### V6-27 — Abrir y editar movimientos recientes desde Inicio (REVIEW, P1)
 **Como usuario** quiero pulsar sobre cualquiera de los últimos movimientos en Inicio para abrir directamente su detalle y poder editarlo o borrarlo igual que desde Movimientos.
@@ -404,11 +404,11 @@
 ### Seguimiento Bugs Batman QA
 Fuente detallada: [BUGS_BATMAN_QA.md](BUGS_BATMAN_QA.md).
 - `BATMAN-001` (CI / `gradlew` Linux): corregido en código (`516ca7b`), pendiente confirmación final en GitHub Actions.
-- `BATMAN-002` (Detalle serie «Saldo» en Análisis): `TODO`.
+- `BATMAN-002` (Detalle serie «Saldo» en Análisis + transferencias Opción A): corregido en código (`ANALYSIS_BALANCE` y `ComputeAnalysisUseCase` con tests), pendiente cierre QA en dispositivo.
 - `BATMAN-003` (Cambio de mes en Inicio sin cambios en Room): corregido en código (`2009df9`), pendiente cierre QA.
 - `BATMAN-004` (Banner de recurrentes en Inicio): corregido en código (`8e3ae8f`), pendiente cierre QA en dispositivo.
-- `BATMAN-005` (Descubrimiento de edición y cierre prematuro en Recurrentes): `IN_PROGRESS`.
-- `BATMAN-006` (Guardar regla pausada/archivada la reactiva silenciosamente): `IN_PROGRESS`.
+- `BATMAN-005` (Descubrimiento de edición y cierre prematuro en Recurrentes): corregido en código (`RecurrenceFormScreen`/`RecurrenceScreen`), pendiente cierre QA en dispositivo.
+- `BATMAN-006` (Guardar regla pausada/archivada la reactiva silenciosamente): corregido en código (`ManageRecurrenceRulesUseCase.updateRule`), pendiente cierre QA en dispositivo.
 
 ## Criterio de cierre V6
 Todas las funcionalidades V6, Recurrentes V6.1, Sistema Visual Global, Modo de Privacidad y Estabilización Senior se implementan, documentan y verifican con pruebas unitarias/de integración, Android Lint, compilación APK y QA visual/interactiva en emulador Android.

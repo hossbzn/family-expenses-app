@@ -97,4 +97,34 @@ class NumericKeypadHandlerTest {
         assertEquals("0,50", NumericKeypadHandler.fromMinorAmount(50L))
         assertEquals("0,05", NumericKeypadHandler.fromMinorAmount(5L))
     }
+
+    @Test
+    fun `expression addition and subtraction evaluate accurately in cents`() {
+        var expr = "12,50"
+        expr = NumericKeypadHandler.onOperator(expr, '+')
+        expr = NumericKeypadHandler.onDigit(expr, '3')
+        expr = NumericKeypadHandler.onComma(expr)
+        expr = NumericKeypadHandler.onDigit(expr, '4')
+        expr = NumericKeypadHandler.onDigit(expr, '0')
+        assertEquals("12,50+3,40", expr)
+        assertEquals(1590L, NumericKeypadHandler.evaluateExpressionMinor(expr))
+        assertEquals("15,90 €" to "12,50+3,40 =", NumericKeypadHandler.formatExpressionDisplay(expr))
+
+        expr = NumericKeypadHandler.onOperator(expr, '-')
+        expr = NumericKeypadHandler.onDigit(expr, '0')
+        expr = NumericKeypadHandler.onComma(expr)
+        expr = NumericKeypadHandler.onDigit(expr, '9')
+        expr = NumericKeypadHandler.onDigit(expr, '0')
+        assertEquals(1500L, NumericKeypadHandler.evaluateExpressionMinor(expr))
+    }
+
+    @Test
+    fun `incomplete or non-positive expression returns null and disables save`() {
+        assertEquals("10-", NumericKeypadHandler.onOperator("10+", '-'))
+        assertEquals("10+", NumericKeypadHandler.onOperator("10,", '+'))
+        org.junit.Assert.assertNull(NumericKeypadHandler.evaluateExpressionMinor("10+"))
+        org.junit.Assert.assertNull(NumericKeypadHandler.evaluateExpressionMinor("5-10"))
+        org.junit.Assert.assertNull(NumericKeypadHandler.evaluateExpressionMinor("5-5"))
+        assertEquals(0L, NumericKeypadHandler.toMinorAmount("5-10"))
+    }
 }

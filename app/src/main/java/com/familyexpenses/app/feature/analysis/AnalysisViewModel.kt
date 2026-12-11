@@ -2,7 +2,11 @@ package com.familyexpenses.app.feature.analysis
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.familyexpenses.app.data.local.dao.TransferDao
 import com.familyexpenses.app.data.local.entity.AccountEntity
+import com.familyexpenses.app.data.local.entity.CategoryEntity
+import com.familyexpenses.app.data.local.entity.TransactionEntity
+import com.familyexpenses.app.data.local.entity.TransferEntity
 import com.familyexpenses.app.data.repository.AccountRepository
 import com.familyexpenses.app.data.repository.CategoryRepository
 import com.familyexpenses.app.data.repository.ExpenseRepository
@@ -47,6 +51,7 @@ data class AnalysisDrillDownRequest(
 class AnalysisViewModel @Inject constructor(
     accountRepository: AccountRepository,
     expenseRepository: ExpenseRepository,
+    transferDao: TransferDao,
     categoryRepository: CategoryRepository,
     userPreferencesRepository: UserPreferencesRepository,
     private val computeAnalysisUseCase: ComputeAnalysisUseCase,
@@ -54,13 +59,22 @@ class AnalysisViewModel @Inject constructor(
 
     private val filterState = MutableStateFlow(AnalysisFilterState())
 
+    @Suppress("UNCHECKED_CAST")
     val uiState: StateFlow<AnalysisUiState> = combine(
         accountRepository.observeAccounts(),
         expenseRepository.observeTransactions(),
+        transferDao.observeTransfers(),
         categoryRepository.observeCategories(),
         userPreferencesRepository.observePrivacyModeEnabled(),
         filterState,
-    ) { accounts, transactions, categories, privacyEnabled, state ->
+    ) { flowArray ->
+        val accounts = flowArray[0] as List<AccountEntity>
+        val transactions = flowArray[1] as List<TransactionEntity>
+        val transfers = flowArray[2] as List<TransferEntity>
+        val categories = flowArray[3] as List<CategoryEntity>
+        val privacyEnabled = flowArray[4] as Boolean
+        val state = flowArray[5] as AnalysisFilterState
+
         val activeAccounts = accounts.filter { !it.isArchived }
         val result = computeAnalysisUseCase.compute(
             transactions = transactions,
@@ -68,6 +82,7 @@ class AnalysisViewModel @Inject constructor(
             accountFilter = state.accountFilter,
             periodFilter = state.periodFilter,
             seriesType = state.seriesType,
+            transfers = transfers,
         )
 
         AnalysisUiState(
@@ -164,10 +179,11 @@ class AnalysisViewModel @Inject constructor(
     fun buildCategoryDrillDown(categoryId: String): AnalysisDrillDownRequest {
         val state = filterState.value
         val (periodType, startIso, endIso) = encodePeriod(state.periodFilter)
+        val isTransfersSlice = categoryId == ComputeAnalysisUseCase.TRANSFERS_SLICE_CATEGORY_ID
         return AnalysisDrillDownRequest(
             accountId = encodeAccountId(state.accountFilter),
-            typeFilterName = encodeTypeFilter(state.seriesType),
-            categoryId = categoryId,
+            typeFilterName = if (isTransfersSlice) MovementTypeFilter.TRANSFERS.name else encodeTypeFilter(state.seriesType),
+            categoryId = if (isTransfersSlice) "" else categoryId,
             periodTypeName = periodType,
             periodStartIso = startIso,
             periodEndIso = endIso,
@@ -202,7 +218,7 @@ class AnalysisViewModel @Inject constructor(
     }
 
     private fun encodeTypeFilter(seriesType: AnalysisSeriesType): String = when (seriesType) {
-        AnalysisSeriesType.BALANCE -> MovementTypeFilter.ALL.name
+        AnalysisSeriesType.BALANCE -> MovementTypeFilter.ANALYSIS_BALANCE.name
         AnalysisSeriesType.INCOMES -> MovementTypeFilter.INCOMES.name
         AnalysisSeriesType.EXPENSES -> MovementTypeFilter.EXPENSES.name
     }

@@ -3,8 +3,10 @@ package com.familyexpenses.app.domain.usecase
 import com.familyexpenses.app.core.model.CategoryType
 import com.familyexpenses.app.core.model.TransactionSource
 import com.familyexpenses.app.core.model.TransactionType
+import com.familyexpenses.app.core.model.TransferType
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.data.local.entity.TransactionEntity
+import com.familyexpenses.app.data.local.entity.TransferEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -296,5 +298,48 @@ class ComputeAnalysisUseCaseTest {
         assertEquals(2, result.transactionCount)
         assertEquals(100000L, result.evolutionBuckets[0].amountMinor)
         assertEquals(-120000L, result.evolutionBuckets[1].amountMinor)
+    }
+
+    @Test
+    fun `normal transfers count as expense on source and income on destination per account, excluded on All, reimbursements excluded`() {
+        val today = LocalDate.of(2026, 6, 15)
+        val transfers = listOf(
+            TransferEntity(
+                id = "tr-normal",
+                type = TransferType.NORMAL,
+                sourceAccountId = "account-personal",
+                destinationAccountId = "account-family",
+                amountMinor = 50000L,
+                occurredAt = epochOn(LocalDate.of(2026, 6, 4)),
+                createdAt = 0L,
+            ),
+            TransferEntity(
+                id = "tr-reimb",
+                type = TransferType.REIMBURSEMENT,
+                sourceAccountId = "account-family",
+                destinationAccountId = "account-personal",
+                amountMinor = 20000L,
+                occurredAt = epochOn(LocalDate.of(2026, 6, 5)),
+                createdAt = 0L,
+            ),
+        )
+        val period = MovementPeriodFilter.Month(YearMonth.of(2026, 6))
+
+        // Todas: transferencias internas netean a 0 (no cuentan ni en gastos ni en ingresos)
+        val allExpenses = useCase.compute(emptyList(), categories, MovementAccountFilter.All, period, AnalysisSeriesType.EXPENSES, today, zoneId, transfers)
+        assertEquals(0L, allExpenses.totalMinor)
+
+        // Personal -> Familia (500€) cuenta como gasto en Personal y como ingreso en Familia
+        val personalExpenses = useCase.compute(emptyList(), categories, MovementAccountFilter.Account("account-personal"), period, AnalysisSeriesType.EXPENSES, today, zoneId, transfers)
+        assertEquals(50000L, personalExpenses.totalMinor)
+        assertEquals("Transferencias", personalExpenses.categorySlices.single().categoryName)
+
+        val familyIncomes = useCase.compute(emptyList(), categories, MovementAccountFilter.Account("account-family"), period, AnalysisSeriesType.INCOMES, today, zoneId, transfers)
+        assertEquals(50000L, familyIncomes.totalMinor)
+        assertEquals("Transferencias", familyIncomes.categorySlices.single().categoryName)
+
+        // Saldo en Personal = -500€ (reembolso excluido)
+        val personalBalance = useCase.compute(emptyList(), categories, MovementAccountFilter.Account("account-personal"), period, AnalysisSeriesType.BALANCE, today, zoneId, transfers)
+        assertEquals(-50000L, personalBalance.totalMinor)
     }
 }

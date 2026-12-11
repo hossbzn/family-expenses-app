@@ -41,6 +41,7 @@ class RecurrenceViewModel @Inject constructor(
 
     private val localState = MutableStateFlow(RecurrenceLocalState())
     private val selectedRuleIdFlow = MutableStateFlow<String?>(null)
+    private val pendingClockTick = MutableStateFlow(System.currentTimeMillis())
 
     private val selectedRuleOccurrencesFlow = selectedRuleIdFlow.flatMapLatest { ruleId ->
         if (ruleId == null) {
@@ -54,7 +55,7 @@ class RecurrenceViewModel @Inject constructor(
         accountRepository.observeAccounts(),
         categoryRepository.observeCategories(),
         recurrenceRuleDao.observeRules(),
-        managePendingOccurrencesUseCase.observePendingOccurrences(),
+        pendingClockTick.flatMapLatest { now -> managePendingOccurrencesUseCase.observePendingOccurrences(now) },
         userPreferencesRepository.observePrivacyModeEnabled(),
         selectedRuleOccurrencesFlow,
         localState,
@@ -110,6 +111,10 @@ class RecurrenceViewModel @Inject constructor(
 
     fun clearMessages() {
         localState.update { it.copy(feedbackMessage = null, errorMessage = null) }
+    }
+
+    fun refreshPendingTime(now: Long = System.currentTimeMillis()) {
+        pendingClockTick.value = now
     }
 
     fun pauseRule(ruleId: String) {

@@ -49,10 +49,7 @@ class RecurrenceFormViewModel @Inject constructor(
     private val editingRuleIdArg: String? = savedStateHandle.get<String>(RULE_ID_ARG)?.takeIf { it.isNotBlank() }
 
     private val formState = MutableStateFlow(
-        RecurrenceFormInternalState(
-            editingRuleId = editingRuleIdArg,
-            isLoadingRule = editingRuleIdArg != null,
-        ),
+        buildInitialFormState(savedStateHandle, editingRuleIdArg),
     )
 
     private val _savedEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -428,7 +425,44 @@ class RecurrenceFormViewModel @Inject constructor(
 
     companion object {
         const val RULE_ID_ARG = "ruleId"
+        const val PREFILL_TYPE_ARG = "prefillType"
+        const val PREFILL_AMOUNT_MINOR_ARG = "prefillAmountMinor"
+        const val PREFILL_CATEGORY_ID_ARG = "prefillCategoryId"
+        const val PREFILL_PAYING_ACCOUNT_ID_ARG = "prefillPayingAccountId"
+        const val PREFILL_RESPONSIBLE_ACCOUNT_ID_ARG = "prefillResponsibleAccountId"
+        const val PREFILL_NOTE_ARG = "prefillNote"
         private val VALID_MULTI_MONTH_INTERVALS = listOf(2, 3, 6)
+
+        private fun buildInitialFormState(
+            savedStateHandle: SavedStateHandle,
+            editingRuleId: String?,
+        ): RecurrenceFormInternalState {
+            if (editingRuleId != null) {
+                return RecurrenceFormInternalState(
+                    editingRuleId = editingRuleId,
+                    isLoadingRule = true,
+                )
+            }
+            val prefillType = savedStateHandle.get<String>(PREFILL_TYPE_ARG)
+                ?.let { raw -> runCatching { TransactionType.valueOf(raw) }.getOrNull() }
+                ?.takeIf { it == TransactionType.EXPENSE || it == TransactionType.INCOME }
+                ?: TransactionType.EXPENSE
+            val prefillAmountMinor = savedStateHandle.get<Long>(PREFILL_AMOUNT_MINOR_ARG) ?: 0L
+            val prefillAmountInput = if (prefillAmountMinor > 0L) formatMinorAmountForInput(prefillAmountMinor) else ""
+            val prefillCategoryId = savedStateHandle.get<String>(PREFILL_CATEGORY_ID_ARG)?.takeIf { it.isNotBlank() }
+            val prefillPayingId = savedStateHandle.get<String>(PREFILL_PAYING_ACCOUNT_ID_ARG)?.takeIf { it.isNotBlank() }
+            val prefillRespId = savedStateHandle.get<String>(PREFILL_RESPONSIBLE_ACCOUNT_ID_ARG)?.takeIf { it.isNotBlank() }
+            val prefillNote = savedStateHandle.get<String>(PREFILL_NOTE_ARG).orEmpty()
+
+            return RecurrenceFormInternalState(
+                selectedType = prefillType,
+                selectedPayingAccountId = prefillPayingId,
+                selectedResponsibleAccountId = prefillRespId,
+                selectedCategoryId = prefillCategoryId,
+                amountInput = prefillAmountInput,
+                noteInput = prefillNote,
+            )
+        }
     }
 }
 

@@ -1,6 +1,8 @@
 package com.familyexpenses.app.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,6 +18,7 @@ import com.familyexpenses.app.feature.advances.AdvancesRoute
 import com.familyexpenses.app.feature.analysis.AnalysisRoute
 import com.familyexpenses.app.feature.categories.CategoriesRoute
 import com.familyexpenses.app.feature.dashboard.DashboardRoute
+import com.familyexpenses.app.feature.detected.DetectedPaymentsRoute
 import com.familyexpenses.app.feature.expense.AddExpenseRoute
 import com.familyexpenses.app.feature.history.HistoryRoute
 import com.familyexpenses.app.feature.history.HistoryViewModel
@@ -33,8 +36,19 @@ import com.familyexpenses.app.feature.transfer.TransferRoute
 import com.familyexpenses.app.feature.transfer.TransferViewModel
 
 @Composable
-fun FamilyExpensesNavHost() {
+fun FamilyExpensesNavHost(
+    initialShortcutRoute: String? = null,
+    onShortcutHandled: () -> Unit = {},
+) {
     val navController = rememberNavController()
+
+    LaunchedEffect(initialShortcutRoute) {
+        val route = initialShortcutRoute ?: return@LaunchedEffect
+        navController.navigate(route) {
+            launchSingleTop = true
+        }
+        onShortcutHandled()
+    }
 
     NavHost(
         navController = navController,
@@ -73,6 +87,9 @@ fun FamilyExpensesNavHost() {
                 },
                 onRecurringClick = {
                     navController.navigate("recurrence")
+                },
+                onDetectedPaymentsClick = {
+                    navController.navigate("detected-payments")
                 },
                 onMovementClick = { kind, id ->
                     navController.navigate("movement-detail/${kind.name}/$id")
@@ -123,6 +140,17 @@ fun FamilyExpensesNavHost() {
                     navController.previousBackStackEntry?.savedStateHandle?.set("saved_transaction_id", transactionId)
                     navController.popBackStack()
                 },
+                onMakeRecurring = { amountMinor, categoryId, payingId, responsibleId, note ->
+                    val encodedNote = Uri.encode(note)
+                    navController.navigate(
+                        "recurrence-form?${RecurrenceFormViewModel.PREFILL_TYPE_ARG}=${TransactionType.EXPENSE.name}" +
+                            "&${RecurrenceFormViewModel.PREFILL_AMOUNT_MINOR_ARG}=$amountMinor" +
+                            "&${RecurrenceFormViewModel.PREFILL_CATEGORY_ID_ARG}=$categoryId" +
+                            "&${RecurrenceFormViewModel.PREFILL_PAYING_ACCOUNT_ID_ARG}=$payingId" +
+                            "&${RecurrenceFormViewModel.PREFILL_RESPONSIBLE_ACCOUNT_ID_ARG}=$responsibleId" +
+                            "&${RecurrenceFormViewModel.PREFILL_NOTE_ARG}=$encodedNote",
+                    )
+                },
             )
         }
         composable("add-income") {
@@ -131,6 +159,17 @@ fun FamilyExpensesNavHost() {
                 onIncomeSaved = { transactionId ->
                     navController.previousBackStackEntry?.savedStateHandle?.set("saved_transaction_id", transactionId)
                     navController.popBackStack()
+                },
+                onMakeRecurring = { amountMinor, categoryId, destinationId, note ->
+                    val encodedNote = Uri.encode(note)
+                    navController.navigate(
+                        "recurrence-form?${RecurrenceFormViewModel.PREFILL_TYPE_ARG}=${TransactionType.INCOME.name}" +
+                            "&${RecurrenceFormViewModel.PREFILL_AMOUNT_MINOR_ARG}=$amountMinor" +
+                            "&${RecurrenceFormViewModel.PREFILL_CATEGORY_ID_ARG}=$categoryId" +
+                            "&${RecurrenceFormViewModel.PREFILL_PAYING_ACCOUNT_ID_ARG}=$destinationId" +
+                            "&${RecurrenceFormViewModel.PREFILL_RESPONSIBLE_ACCOUNT_ID_ARG}=$destinationId" +
+                            "&${RecurrenceFormViewModel.PREFILL_NOTE_ARG}=$encodedNote",
+                    )
                 },
             )
         }
@@ -271,9 +310,45 @@ fun FamilyExpensesNavHost() {
             )
         }
         composable(
-            route = "recurrence-form?${RecurrenceFormViewModel.RULE_ID_ARG}={${RecurrenceFormViewModel.RULE_ID_ARG}}",
+            route = "recurrence-form?" +
+                "${RecurrenceFormViewModel.RULE_ID_ARG}={${RecurrenceFormViewModel.RULE_ID_ARG}}&" +
+                "${RecurrenceFormViewModel.PREFILL_TYPE_ARG}={${RecurrenceFormViewModel.PREFILL_TYPE_ARG}}&" +
+                "${RecurrenceFormViewModel.PREFILL_AMOUNT_MINOR_ARG}={${RecurrenceFormViewModel.PREFILL_AMOUNT_MINOR_ARG}}&" +
+                "${RecurrenceFormViewModel.PREFILL_CATEGORY_ID_ARG}={${RecurrenceFormViewModel.PREFILL_CATEGORY_ID_ARG}}&" +
+                "${RecurrenceFormViewModel.PREFILL_PAYING_ACCOUNT_ID_ARG}={${RecurrenceFormViewModel.PREFILL_PAYING_ACCOUNT_ID_ARG}}&" +
+                "${RecurrenceFormViewModel.PREFILL_RESPONSIBLE_ACCOUNT_ID_ARG}={${RecurrenceFormViewModel.PREFILL_RESPONSIBLE_ACCOUNT_ID_ARG}}&" +
+                "${RecurrenceFormViewModel.PREFILL_NOTE_ARG}={${RecurrenceFormViewModel.PREFILL_NOTE_ARG}}",
             arguments = listOf(
                 navArgument(RecurrenceFormViewModel.RULE_ID_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(RecurrenceFormViewModel.PREFILL_TYPE_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(RecurrenceFormViewModel.PREFILL_AMOUNT_MINOR_ARG) {
+                    type = NavType.LongType
+                    defaultValue = 0L
+                },
+                navArgument(RecurrenceFormViewModel.PREFILL_CATEGORY_ID_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(RecurrenceFormViewModel.PREFILL_PAYING_ACCOUNT_ID_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(RecurrenceFormViewModel.PREFILL_RESPONSIBLE_ACCOUNT_ID_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(RecurrenceFormViewModel.PREFILL_NOTE_ARG) {
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
@@ -291,7 +366,13 @@ fun FamilyExpensesNavHost() {
                 onCategoriesClick = { navController.navigate("categories") },
                 onAccountsClick = { navController.navigate("accounts-settings") },
                 onRecurrenceClick = { navController.navigate("recurrence") },
+                onDetectedPaymentsClick = { navController.navigate("detected-payments") },
                 onDataSecurityClick = { navController.navigate("data-security") },
+            )
+        }
+        composable("detected-payments") {
+            DetectedPaymentsRoute(
+                onBack = { navController.popBackStack() },
             )
         }
         composable("data-security") {

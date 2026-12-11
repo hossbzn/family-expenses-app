@@ -94,6 +94,7 @@ fun HomeRoute(
     onAnalysisClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onRecurringClick: () -> Unit = {},
+    onDetectedPaymentsClick: () -> Unit = {},
     onMovementClick: (kind: MovementKind, id: String) -> Unit = { _, _ -> },
     savedTransactionId: String? = null,
     onClearSavedTransactionId: () -> Unit = {},
@@ -107,6 +108,7 @@ fun HomeRoute(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshCurrentMonth()
+                viewModel.refreshPendingTime()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -155,6 +157,7 @@ fun HomeRoute(
         onAnalysisClick = onAnalysisClick,
         onSettingsClick = onSettingsClick,
         onRecurringClick = onRecurringClick,
+        onDetectedPaymentsClick = onDetectedPaymentsClick,
         onMovementClick = onMovementClick,
     )
 }
@@ -174,6 +177,7 @@ fun HomeScreen(
     onAnalysisClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onRecurringClick: () -> Unit = {},
+    onDetectedPaymentsClick: () -> Unit = {},
     onMovementClick: (kind: MovementKind, id: String) -> Unit = { _, _ -> },
 ) {
     val scrollState = rememberScrollState()
@@ -357,6 +361,14 @@ fun HomeScreen(
                 PendingRecurrencesBanner(
                     count = uiState.pendingRecurrencesCount,
                     onClick = onRecurringClick,
+                )
+            }
+
+            // 4b. Banner discreto de pagos detectados por notificación
+            if (uiState.pendingDetectedPaymentsCount > 0) {
+                DetectedPaymentsBanner(
+                    count = uiState.pendingDetectedPaymentsCount,
+                    onClick = onDetectedPaymentsClick,
                 )
             }
 
@@ -751,6 +763,52 @@ private fun PendingRecurrencesBanner(
                 )
                 Text(
                     text = if (count == 1) "1 recurrente pendiente" else "$count recurrentes pendientes",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
+                )
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetectedPaymentsBanner(
+    count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FintechTheme.colors
+    FintechCard(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = 20.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CategoryAvatar(
+                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    containerColor = colors.expenseContainer,
+                    contentColor = colors.onExpenseContainer,
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                )
+                Text(
+                    text = if (count == 1) "1 pago detectado por confirmar" else "$count pagos detectados por confirmar",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.textPrimary,
                 )

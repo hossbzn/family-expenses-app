@@ -3,6 +3,7 @@ package com.familyexpenses.app.data.local.converter
 import androidx.room.TypeConverter
 import com.familyexpenses.app.core.model.AccountType
 import com.familyexpenses.app.core.model.CategoryType
+import com.familyexpenses.app.core.model.DetectedPaymentStatus
 import com.familyexpenses.app.core.model.LedgerStatus
 import com.familyexpenses.app.core.model.RecurrenceFrequency
 import com.familyexpenses.app.core.model.TransactionSource
@@ -52,4 +53,10 @@ class RoomConverters {
 
     @TypeConverter
     fun fromTransferType(value: TransferType): String = value.name
+
+    @TypeConverter
+    fun toDetectedPaymentStatus(value: String): DetectedPaymentStatus = DetectedPaymentStatus.valueOf(value)
+
+    @TypeConverter
+    fun fromDetectedPaymentStatus(value: DetectedPaymentStatus): String = value.name
 }

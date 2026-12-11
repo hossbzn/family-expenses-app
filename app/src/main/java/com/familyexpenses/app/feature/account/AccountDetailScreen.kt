@@ -1,5 +1,6 @@
-package com.familyexpenses.app.feature.account
+﻿package com.familyexpenses.app.feature.account
 
+import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +53,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,17 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.familyexpenses.app.core.model.AccountType
 import com.familyexpenses.app.core.ui.MoneyText
-import com.familyexpenses.app.ui.theme.OffWhiteBackground
-import com.familyexpenses.app.ui.theme.OutlineBorder
-import com.familyexpenses.app.ui.theme.PetroleumBlueContainer
-import com.familyexpenses.app.ui.theme.PetroleumBluePrimary
-import com.familyexpenses.app.ui.theme.PureWhiteSurface
 import kotlinx.coroutines.flow.collectLatest
-import java.text.NumberFormat
-import java.util.Currency
-import java.util.Locale
 import kotlin.math.abs
 
 @Composable
@@ -149,12 +142,12 @@ fun AccountDetailScreen(
     onSaveInitialBalance: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
+    val haptics = LocalHapticFeedback.current
     val account = uiState.account
-    val isFamily = account?.type == AccountType.FAMILY
     val accountTitle = account?.name ?: "Cuenta"
 
     Scaffold(
-        containerColor = OffWhiteBackground,
+        containerColor = FintechTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -172,8 +165,9 @@ fun AccountDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = OffWhiteBackground,
-                    titleContentColor = PetroleumBluePrimary,
+                    containerColor = FintechTheme.colors.background,
+                    titleContentColor = FintechTheme.colors.textPrimary,
+                    navigationIconContentColor = FintechTheme.colors.textPrimary,
                 ),
             )
         },
@@ -192,12 +186,12 @@ fun AccountDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 130.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = PureWhiteSurface,
-                    contentColor = PetroleumBluePrimary,
+                    containerColor = FintechTheme.colors.surface,
+                    contentColor = FintechTheme.colors.textPrimary,
                 ),
-                border = BorderStroke(1.dp, OutlineBorder),
+                border = BorderStroke(1.dp, FintechTheme.colors.outline),
             ) {
                 Column(
                     modifier = Modifier
@@ -208,7 +202,7 @@ fun AccountDetailScreen(
                     Text(
                         text = "Saldo disponible (caja real)",
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color.Gray,
+                        color = FintechTheme.colors.textSecondary,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     MoneyText(
@@ -218,7 +212,7 @@ fun AccountDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 34.sp,
                         ),
-                        color = PetroleumBluePrimary,
+                        color = FintechTheme.colors.textPrimary,
                     )
                 }
             }
@@ -229,15 +223,18 @@ fun AccountDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Button(
-                    onClick = onTransferClick,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onTransferClick()
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PetroleumBluePrimary,
-                        contentColor = Color.White,
+                        containerColor = FintechTheme.colors.primary,
+                        contentColor = FintechTheme.colors.onPrimary,
                     ),
                 ) {
                     Icon(
@@ -260,21 +257,25 @@ fun AccountDetailScreen(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                    border = BorderStroke(1.dp, OutlineBorder),
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = FintechTheme.colors.surface,
+                        contentColor = FintechTheme.colors.primary,
+                    ),
+                    border = BorderStroke(1.dp, FintechTheme.colors.outline),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                         contentDescription = null,
-                        tint = PetroleumBluePrimary,
+                        tint = FintechTheme.colors.primary,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Movimientos",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = PetroleumBluePrimary,
+                        color = FintechTheme.colors.primary,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
@@ -286,9 +287,9 @@ fun AccountDetailScreen(
             Surface(
                 onClick = onAdvancesClick,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = PureWhiteSurface,
-                border = BorderStroke(1.dp, OutlineBorder),
+                shape = RoundedCornerShape(16.dp),
+                color = FintechTheme.colors.surface,
+                border = BorderStroke(1.dp, FintechTheme.colors.outline),
             ) {
                 Row(
                     modifier = Modifier
@@ -296,25 +297,33 @@ fun AccountDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.SwapHoriz,
-                        contentDescription = null,
-                        tint = PetroleumBluePrimary,
-                        modifier = Modifier.size(24.dp),
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = FintechTheme.colors.primaryContainer,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.SwapHoriz,
+                                contentDescription = null,
+                                tint = FintechTheme.colors.onPrimaryContainer,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Adelantos entre cuentas",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray,
+                            color = FintechTheme.colors.textSecondary,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         if (uiState.netDebtMinor == 0L) {
                             Text(
                                 text = "Sin adelantos pendientes",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.DarkGray,
+                                color = FintechTheme.colors.textSecondary,
                             )
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -323,18 +332,18 @@ fun AccountDetailScreen(
                                 Text(
                                     text = prefix,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = PetroleumBluePrimary,
+                                    color = FintechTheme.colors.textPrimary,
                                 )
                                 MoneyText(
                                     amountMinor = abs(uiState.netDebtMinor),
                                     isPrivacyModeEnabled = uiState.privacyModeEnabled,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = PetroleumBluePrimary,
+                                    color = FintechTheme.colors.textPrimary,
                                 )
                                 Text(
                                     text = suffix,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = PetroleumBluePrimary,
+                                    color = FintechTheme.colors.textPrimary,
                                 )
                             }
                         }
@@ -342,7 +351,7 @@ fun AccountDetailScreen(
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = "Ver adelantos",
-                        tint = Color.Gray,
+                        tint = FintechTheme.colors.textSecondary,
                     )
                 }
             }
@@ -351,16 +360,16 @@ fun AccountDetailScreen(
             Text(
                 text = "Gestión de saldo",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                color = Color.Gray,
+                color = FintechTheme.colors.textSecondary,
                 modifier = Modifier.padding(top = 4.dp),
             )
 
             Surface(
                 onClick = onOpenAdjustmentDialog,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE5E5E5)),
+                shape = RoundedCornerShape(16.dp),
+                color = FintechTheme.colors.surface,
+                border = BorderStroke(1.dp, FintechTheme.colors.outline),
             ) {
                 Row(
                     modifier = Modifier
@@ -368,29 +377,37 @@ fun AccountDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Tune,
-                        contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = FintechTheme.colors.primaryContainer,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = null,
+                                tint = FintechTheme.colors.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Ajuste de saldo",
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = Color.Black,
+                            color = FintechTheme.colors.textPrimary,
                         )
                         Text(
                             text = "Corrección auditable con motivo (fuera de estadísticas)",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = FintechTheme.colors.textSecondary,
                         )
                     }
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = Color.Gray,
+                        tint = FintechTheme.colors.textSecondary,
                     )
                 }
             }
@@ -398,9 +415,9 @@ fun AccountDetailScreen(
             Surface(
                 onClick = onOpenInitialBalanceDialog,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE5E5E5)),
+                shape = RoundedCornerShape(16.dp),
+                color = FintechTheme.colors.surface,
+                border = BorderStroke(1.dp, FintechTheme.colors.outline),
             ) {
                 Row(
                     modifier = Modifier
@@ -408,29 +425,45 @@ fun AccountDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = FintechTheme.colors.primaryContainer,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null,
+                                tint = FintechTheme.colors.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Saldo inicial",
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = Color.Black,
+                            color = FintechTheme.colors.textPrimary,
                         )
-                        Text(
-                            text = "Configurado: ${formatCurrency(account?.initialBalanceMinor ?: 0L)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Configurado: ",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = FintechTheme.colors.textSecondary,
+                            )
+                            MoneyText(
+                                amountMinor = account?.initialBalanceMinor ?: 0L,
+                                isPrivacyModeEnabled = uiState.privacyModeEnabled,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = FintechTheme.colors.textSecondary,
+                            )
+                        }
                     }
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = Color.Gray,
+                        tint = FintechTheme.colors.textSecondary,
                     )
                 }
             }
@@ -441,13 +474,14 @@ fun AccountDetailScreen(
     if (uiState.isAdjustmentDialogOpen) {
         AlertDialog(
             onDismissRequest = onDismissAdjustmentDialog,
+            containerColor = FintechTheme.colors.surface,
             title = { Text("Ajuste de saldo") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Los ajustes modifican el saldo de caja real sin contar como ingreso ni gasto estadístico.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = FintechTheme.colors.textSecondary,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -455,15 +489,23 @@ fun AccountDetailScreen(
                     ) {
                         SignChip(
                             label = "+ Añadir",
+                            isPositive = true,
                             isSelected = uiState.adjustmentIsPositive,
                             modifier = Modifier.weight(1f),
-                            onClick = { onAdjustmentSignChanged(true) },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onAdjustmentSignChanged(true)
+                            },
                         )
                         SignChip(
                             label = "− Restar",
+                            isPositive = false,
                             isSelected = !uiState.adjustmentIsPositive,
                             modifier = Modifier.weight(1f),
-                            onClick = { onAdjustmentSignChanged(false) },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onAdjustmentSignChanged(false)
+                            },
                         )
                     }
                     OutlinedTextField(
@@ -473,6 +515,7 @@ fun AccountDetailScreen(
                         placeholder = { Text("0,00") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
@@ -481,20 +524,24 @@ fun AccountDetailScreen(
                         label = { Text("Motivo (obligatorio)") },
                         placeholder = { Text("Ej. Cuadre bancario") },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     uiState.adjustmentErrorMessage?.let { error ->
                         Text(
                             text = error,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            color = FintechTheme.colors.expenseRed,
                         )
                     }
                 }
             },
             confirmButton = {
                 TextButton(
-                    onClick = onSaveAdjustment,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSaveAdjustment()
+                    },
                     enabled = !uiState.isSaving,
                 ) {
                     Text("Guardar ajuste", fontWeight = FontWeight.Bold)
@@ -512,13 +559,14 @@ fun AccountDetailScreen(
     if (uiState.isInitialBalanceDialogOpen) {
         AlertDialog(
             onDismissRequest = onDismissInitialBalanceDialog,
+            containerColor = FintechTheme.colors.surface,
             title = { Text("Saldo inicial") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Establece el saldo inicial de arranque para esta cuenta.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = FintechTheme.colors.textSecondary,
                     )
                     OutlinedTextField(
                         value = uiState.initialBalanceInput,
@@ -527,20 +575,24 @@ fun AccountDetailScreen(
                         placeholder = { Text("0,00") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     uiState.initialBalanceErrorMessage?.let { error ->
                         Text(
                             text = error,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            color = FintechTheme.colors.expenseRed,
                         )
                     }
                 }
             },
             confirmButton = {
                 TextButton(
-                    onClick = onSaveInitialBalance,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSaveInitialBalance()
+                    },
                     enabled = !uiState.isSaving,
                 ) {
                     Text("Guardar", fontWeight = FontWeight.Bold)
@@ -558,16 +610,33 @@ fun AccountDetailScreen(
 @Composable
 private fun SignChip(
     label: String,
+    isPositive: Boolean,
     isSelected: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val containerColor = when {
+        !isSelected -> FintechTheme.colors.background
+        isPositive -> FintechTheme.colors.incomeContainer
+        else -> FintechTheme.colors.expenseContainer
+    }
+    val borderColor = when {
+        !isSelected -> FintechTheme.colors.outline
+        isPositive -> FintechTheme.colors.incomeBorder
+        else -> FintechTheme.colors.expenseBorder
+    }
+    val contentColor = when {
+        !isSelected -> FintechTheme.colors.textPrimary
+        isPositive -> FintechTheme.colors.onIncomeContainer
+        else -> FintechTheme.colors.onExpenseContainer
+    }
+
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(8.dp),
-        color = if (isSelected) Color.Black else Color(0xFFF5F5F5),
-        border = BorderStroke(1.dp, if (isSelected) Color.Black else Color(0xFFE0E0E0)),
+        shape = RoundedCornerShape(50),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -575,15 +644,8 @@ private fun SignChip(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                 ),
-                color = if (isSelected) Color.White else Color.Black,
+                color = contentColor,
             )
         }
     }
-}
-
-private fun formatCurrency(minorAmount: Long): String {
-    val amount = minorAmount / 100.0
-    val format = NumberFormat.getCurrencyInstance(Locale("es", "ES"))
-    format.currency = Currency.getInstance("EUR")
-    return format.format(amount)
 }

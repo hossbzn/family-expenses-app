@@ -1,5 +1,6 @@
-package com.familyexpenses.app.feature.settings
+﻿package com.familyexpenses.app.feature.settings
 
+import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -76,7 +78,10 @@ fun AccountsSettingsScreen(
     onDismissEdit: () -> Unit,
     onSaveEdit: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+
     Scaffold(
+        containerColor = FintechTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -94,8 +99,9 @@ fun AccountsSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = FintechTheme.colors.background,
+                    titleContentColor = FintechTheme.colors.textPrimary,
+                    navigationIconContentColor = FintechTheme.colors.textPrimary,
                 ),
             )
         },
@@ -112,22 +118,25 @@ fun AccountsSettingsScreen(
                     text = "En V6 se gestionan las cuentas Familia y Personal. Puedes personalizar su nombre e icono; " +
                         "el saldo inicial y los ajustes de caja se gestionan dentro del detalle de cada cuenta.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = FintechTheme.colors.textSecondary,
                 )
             }
 
             items(uiState.accounts, key = { it.account.id }) { item ->
                 val isFamily = item.account.type == AccountType.FAMILY
                 Card(
-                    onClick = { onEditAccount(item) },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onEditAccount(item)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 68.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isFamily) Color.Black else Color(0xFFF5F5F5),
+                        containerColor = FintechTheme.colors.surface,
                     ),
-                    border = if (isFamily) null else BorderStroke(1.dp, Color(0xFFE0E0E0)),
+                    border = BorderStroke(1.dp, FintechTheme.colors.outline),
                 ) {
                     Row(
                         modifier = Modifier
@@ -135,29 +144,37 @@ fun AccountsSettingsScreen(
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = resolveAppIcon(item.iconKey),
-                            contentDescription = null,
-                            tint = if (isFamily) Color.White else Color.Black,
-                            modifier = Modifier.size(24.dp),
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = FintechTheme.colors.primaryContainer,
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = resolveAppIcon(item.iconKey),
+                                    contentDescription = null,
+                                    tint = FintechTheme.colors.onPrimaryContainer,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = item.account.name,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = if (isFamily) Color.White else Color.Black,
+                                color = FintechTheme.colors.textPrimary,
                             )
                             Text(
                                 text = if (isFamily) "Cuenta compartida (${item.account.currencyCode})" else "Cuenta personal (${item.account.currencyCode})",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isFamily) Color(0xFFCCCCCC) else Color.Gray,
+                                color = FintechTheme.colors.textSecondary,
                             )
                         }
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Editar cuenta",
-                            tint = if (isFamily) Color.White else Color.Black,
+                            tint = FintechTheme.colors.textSecondary,
                         )
                     }
                 }
@@ -168,6 +185,7 @@ fun AccountsSettingsScreen(
     if (uiState.editingAccount != null) {
         AlertDialog(
             onDismissRequest = onDismissEdit,
+            containerColor = FintechTheme.colors.surface,
             title = { Text("Editar cuenta") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -176,6 +194,7 @@ fun AccountsSettingsScreen(
                         onValueChange = onNameChanged,
                         label = { Text("Nombre") },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
@@ -186,17 +205,20 @@ fun AccountsSettingsScreen(
                         items(AVAILABLE_CATEGORY_ICONS, key = { it.key }) { option ->
                             val selected = option.key == uiState.editIconInput
                             Surface(
-                                onClick = { onIconSelected(option.key) },
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onIconSelected(option.key)
+                                },
                                 modifier = Modifier.size(48.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (selected) Color.Black else Color(0xFFF5F5F5),
-                                border = BorderStroke(1.dp, if (selected) Color.Black else Color(0xFFE0E0E0)),
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selected) FintechTheme.colors.primary else FintechTheme.colors.background,
+                                border = BorderStroke(1.dp, if (selected) FintechTheme.colors.primary else FintechTheme.colors.outline),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = resolveAppIcon(option.key),
                                         contentDescription = option.label,
-                                        tint = if (selected) Color.White else Color.Black,
+                                        tint = if (selected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
                                         modifier = Modifier.size(22.dp),
                                     )
                                 }
@@ -206,15 +228,20 @@ fun AccountsSettingsScreen(
                     if (uiState.errorMessage != null) {
                         Text(
                             text = uiState.errorMessage,
-                            color = MaterialTheme.colorScheme.error,
+                            color = FintechTheme.colors.expenseRed,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = onSaveEdit) {
-                    Text("Guardar")
+                TextButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSaveEdit()
+                    },
+                ) {
+                    Text("Guardar", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

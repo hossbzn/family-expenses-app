@@ -1,10 +1,13 @@
-package com.familyexpenses.app.feature.transfer
+﻿package com.familyexpenses.app.feature.transfer
 
+import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,6 +35,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,13 +67,11 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.model.TransferType
+import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.feature.expense.FoldedDetailsSection
 import com.familyexpenses.app.feature.expense.NumericKeypad
 import kotlinx.coroutines.flow.collectLatest
-import java.text.NumberFormat
-import java.util.Currency
-import java.util.Locale
 
 @Composable
 fun TransferRoute(
@@ -117,7 +122,7 @@ fun TransferRoute(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 fun TransferScreen(
     uiState: TransferUiState,
     snackbarHostState: SnackbarHostState,
@@ -137,9 +142,11 @@ fun TransferScreen(
     onSave: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
+    val haptics = LocalHapticFeedback.current
     var showDatePicker by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = FintechTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -157,8 +164,9 @@ fun TransferScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = FintechTheme.colors.background,
+                    titleContentColor = FintechTheme.colors.textPrimary,
+                    navigationIconContentColor = FintechTheme.colors.textPrimary,
                 ),
             )
         },
@@ -166,40 +174,46 @@ fun TransferScreen(
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                tonalElevation = 2.dp,
-                shadowElevation = 4.dp,
+                color = FintechTheme.colors.surface,
+                shadowElevation = 0.dp,
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
-                    val buttonLabel = when {
-                        uiState.isSaving -> "Guardando..."
-                        uiState.selectedType == TransferType.REIMBURSEMENT -> "Confirmar devolución"
-                        uiState.selectedType == TransferType.NORMAL -> "Confirmar transferencia"
-                        else -> "Selecciona un tipo para continuar"
-                    }
-                    Button(
-                        onClick = onSave,
-                        enabled = uiState.isSaveEnabled,
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = FintechTheme.colors.divider)
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Black,
-                            contentColor = Color.White,
-                            disabledContainerColor = Color.LightGray,
-                            disabledContentColor = Color.DarkGray,
-                        ),
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
-                        Text(
-                            text = buttonLabel,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        )
+                        val buttonLabel = when {
+                            uiState.isSaving -> "Guardando..."
+                            uiState.selectedType == TransferType.REIMBURSEMENT -> "Confirmar devolución"
+                            uiState.selectedType == TransferType.NORMAL -> "Confirmar transferencia"
+                            else -> "Selecciona un tipo para continuar"
+                        }
+                        Button(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSave()
+                            },
+                            enabled = uiState.isSaveEnabled,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp),
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = FintechTheme.colors.primary,
+                                contentColor = FintechTheme.colors.onPrimary,
+                                disabledContainerColor = FintechTheme.colors.surfaceElevated,
+                                disabledContentColor = FintechTheme.colors.textSecondary,
+                            ),
+                        ) {
+                            Text(
+                                text = buttonLabel,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            )
+                        }
                     }
                 }
             }
@@ -217,27 +231,62 @@ fun TransferScreen(
             Text(
                 text = "Tipo de operación (obligatorio)",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                color = Color.Gray,
+                color = FintechTheme.colors.textSecondary,
             )
 
             TransferTypeOptionCard(
                 title = "Transferencia normal",
-                subtitle = "Mueve saldo entre cuentas sin modificar adelantos",
                 isSelected = uiState.selectedType == TransferType.NORMAL,
-                onClick = { onTypeSelected(TransferType.NORMAL) },
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onTypeSelected(TransferType.NORMAL)
+                },
+                subtitleContent = { subtitleColor ->
+                    Text(
+                        text = "Mueve saldo entre cuentas sin modificar adelantos",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = subtitleColor,
+                    )
+                },
             )
-
-            val reimbursementSubtitle = if (uiState.pendingDebtMinor > 0L) {
-                "Deuda pendiente: ${formatCurrency(uiState.pendingDebtMinor)} (editable hasta el máximo)"
-            } else {
-                "Sin deuda pendiente en este momento"
-            }
 
             TransferTypeOptionCard(
                 title = "Devolución de adelanto",
-                subtitle = reimbursementSubtitle,
                 isSelected = uiState.selectedType == TransferType.REIMBURSEMENT,
-                onClick = { onTypeSelected(TransferType.REIMBURSEMENT) },
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onTypeSelected(TransferType.REIMBURSEMENT)
+                },
+                subtitleContent = { subtitleColor ->
+                    if (uiState.pendingDebtMinor > 0L) {
+                        FlowRow(
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = "Deuda pendiente: ",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = subtitleColor,
+                            )
+                            MoneyText(
+                                amountMinor = uiState.pendingDebtMinor,
+                                isPrivacyModeEnabled = uiState.privacyModeEnabled,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = subtitleColor,
+                            )
+                            Text(
+                                text = " (editable hasta el máximo)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = subtitleColor,
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "Sin deuda pendiente en este momento",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = subtitleColor,
+                        )
+                    }
+                },
             )
 
             // 2. Display destacado de importe
@@ -251,7 +300,7 @@ fun TransferScreen(
                     text = uiState.displayAmount,
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (uiState.selectedType == null) Color.Gray else Color.Black,
+                    color = if (uiState.selectedType == null) FintechTheme.colors.textSecondary else FintechTheme.colors.textPrimary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -265,23 +314,29 @@ fun TransferScreen(
                 sourceAccountId = uiState.sourceAccountId,
                 destinationAccountId = uiState.destinationAccountId,
                 pendingDebtMinor = uiState.pendingDebtMinor,
-                onSourceAccountSelected = onSourceAccountSelected,
-                onSwapAccounts = onSwapAccounts,
+                onSourceAccountSelected = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSourceAccountSelected(it)
+                },
+                onSwapAccounts = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSwapAccounts()
+                },
             )
 
             // Mensaje de validación si supera el máximo o no hay deuda
             uiState.validationMessage?.let { message ->
                 Surface(
-                    color = Color(0xFFF5F5F5),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, Color(0xFFB00020).copy(alpha = 0.4f)),
+                    color = FintechTheme.colors.expenseContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, FintechTheme.colors.expenseBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        color = FintechTheme.colors.onExpenseContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     )
                 }
             }
@@ -311,11 +366,12 @@ fun TransferScreen(
     if (uiState.showDiscardDialog) {
         AlertDialog(
             onDismissRequest = onDismissDiscardDialog,
+            containerColor = FintechTheme.colors.surface,
             title = { Text("¿Descartar operación?") },
             text = { Text("Se perderán los datos introducidos.") },
             confirmButton = {
                 TextButton(onClick = onConfirmDiscard) {
-                    Text("Descartar", color = MaterialTheme.colorScheme.error)
+                    Text("Descartar", color = FintechTheme.colors.expenseRed, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -354,16 +410,16 @@ fun TransferScreen(
 @Composable
 private fun TransferTypeOptionCard(
     title: String,
-    subtitle: String,
     isSelected: Boolean,
     onClick: () -> Unit,
+    subtitleContent: @Composable (Color) -> Unit,
 ) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = if (isSelected) Color.Black else Color(0xFFF7F7F7),
-        border = BorderStroke(1.dp, if (isSelected) Color.Black else Color(0xFFE0E0E0)),
+        shape = RoundedCornerShape(16.dp),
+        color = if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.surface,
+        border = BorderStroke(1.dp, if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
     ) {
         Row(
             modifier = Modifier
@@ -374,7 +430,7 @@ private fun TransferTypeOptionCard(
             Icon(
                 imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                 contentDescription = null,
-                tint = if (isSelected) Color.White else Color.Gray,
+                tint = if (isSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textSecondary,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
@@ -382,13 +438,14 @@ private fun TransferTypeOptionCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = if (isSelected) Color.White else Color.Black,
+                    color = if (isSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
                 )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isSelected) Color(0xFFCCCCCC) else Color.Gray,
-                )
+                val subtitleColor = if (isSelected) {
+                    FintechTheme.colors.onPrimary.copy(alpha = 0.82f)
+                } else {
+                    FintechTheme.colors.textSecondary
+                }
+                subtitleContent(subtitleColor)
             }
         }
     }
@@ -407,17 +464,17 @@ private fun TransferDirectionSection(
     val sourceAccount = accounts.firstOrNull { it.id == sourceAccountId }
     val destinationAccount = accounts.firstOrNull { it.id == destinationAccountId }
 
-    if (selectedType == TransferType.REIMBURSEMENT) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
-            color = Color(0xFFF5F5F5),
-            border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
-        ) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = FintechTheme.colors.surface,
+        border = BorderStroke(1.dp, FintechTheme.colors.outline),
+    ) {
+        if (selectedType == TransferType.REIMBURSEMENT) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -425,119 +482,123 @@ private fun TransferDirectionSection(
                     Text(
                         text = sourceAccount.name,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.Black,
+                        color = FintechTheme.colors.textPrimary,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = "hacia",
-                        tint = Color.DarkGray,
+                        tint = FintechTheme.colors.primary,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = destinationAccount.name,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.Black,
+                        color = FintechTheme.colors.textPrimary,
                     )
                 } else {
                     Text(
                         text = "Dirección automática según deuda pendiente",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = FintechTheme.colors.textSecondary,
                     )
                 }
             }
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = "Desde",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = Color.DarkGray,
-                    modifier = Modifier.width(64.dp),
-                )
                 Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    accounts.forEach { account ->
-                        val isSelected = account.id == sourceAccountId
-                        Surface(
-                            onClick = { onSourceAccountSelected(account.id) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 42.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) Color.Black else Color(0xFFF5F5F5),
-                            border = BorderStroke(1.dp, if (isSelected) Color.Black else Color(0xFFE0E0E0)),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = account.name,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    ),
-                                    color = if (isSelected) Color.White else Color.Black,
-                                )
+                    Text(
+                        text = "Desde",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = FintechTheme.colors.textSecondary,
+                        modifier = Modifier.width(64.dp),
+                    )
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        accounts.forEach { account ->
+                            val isSelected = account.id == sourceAccountId
+                            Surface(
+                                onClick = { onSourceAccountSelected(account.id) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 42.dp),
+                                shape = RoundedCornerShape(50),
+                                color = if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
+                                border = BorderStroke(1.dp, if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = account.name,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        ),
+                                        color = if (isSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Hacia",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = Color.DarkGray,
-                    modifier = Modifier.width(64.dp),
-                )
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 42.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFF5F5F5),
-                    border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    ) {
-                        Text(
-                            text = destinationAccount?.name ?: "Selecciona destino",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = Color.Black,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                IconButton(
-                    onClick = onSwapAccounts,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SwapHoriz,
-                        contentDescription = "Invertir cuentas",
-                        tint = Color.Black,
+                    Text(
+                        text = "Hacia",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = FintechTheme.colors.textSecondary,
+                        modifier = Modifier.width(64.dp),
                     )
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 42.dp),
+                        shape = RoundedCornerShape(50),
+                        color = FintechTheme.colors.background,
+                        border = BorderStroke(1.dp, FintechTheme.colors.outline),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.CenterStart,
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                        ) {
+                            Text(
+                                text = destinationAccount?.name ?: "Selecciona destino",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = FintechTheme.colors.textPrimary,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        onClick = onSwapAccounts,
+                        shape = CircleShape,
+                        color = FintechTheme.colors.primaryContainer,
+                        border = BorderStroke(1.dp, FintechTheme.colors.outline),
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.SwapHoriz,
+                                contentDescription = "Invertir cuentas",
+                                tint = FintechTheme.colors.onPrimaryContainer,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
     }
-}
-
-private fun formatCurrency(minorAmount: Long): String {
-    val amount = minorAmount / 100.0
-    val format = NumberFormat.getCurrencyInstance(Locale("es", "ES"))
-    format.currency = Currency.getInstance("EUR")
-    return format.format(amount)
 }

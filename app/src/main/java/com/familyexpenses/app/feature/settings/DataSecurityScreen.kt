@@ -1,5 +1,6 @@
-package com.familyexpenses.app.feature.settings
+﻿package com.familyexpenses.app.feature.settings
 
+import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -45,9 +46,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -107,7 +109,7 @@ fun DataSecurityRoute(
                 }
             }
             result.onSuccess {
-                viewModel.onFileWriteResult(true, pendingWriteSuccessMessage)
+                viewModel.onFileWriteResult(true, pendingWriteSuccessMessage, isBackup = true)
             }.onFailure { err ->
                 viewModel.onFileWriteResult(false, err.message ?: "Error al guardar la copia.")
             }
@@ -175,7 +177,10 @@ fun DataSecurityScreen(
     onConfirmRestore: () -> Unit,
     onDismissRestoreConfirmation: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+
     Scaffold(
+        containerColor = FintechTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -193,8 +198,9 @@ fun DataSecurityScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = FintechTheme.colors.background,
+                    titleContentColor = FintechTheme.colors.textPrimary,
+                    navigationIconContentColor = FintechTheme.colors.textPrimary,
                 ),
             )
         },
@@ -210,8 +216,8 @@ fun DataSecurityScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.Black),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = FintechTheme.colors.primary),
                 ) {
                     Row(
                         modifier = Modifier
@@ -223,20 +229,20 @@ fun DataSecurityScreen(
                         Icon(
                             imageVector = Icons.Default.CloudOff,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = FintechTheme.colors.onPrimary,
                             modifier = Modifier.size(22.dp),
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = "Almacenamiento 100 % local (sin nube)",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
+                                color = FintechTheme.colors.onPrimary,
                             )
                             Text(
                                 text = "Todos tus datos permanecen únicamente en este dispositivo, sin conexión ni PIN adicional. " +
                                     "Si desinstalas la app o cambias de teléfono, perderás los datos si no exportas una copia externa periódicamente.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFD6D6D6),
+                                color = FintechTheme.colors.onPrimary.copy(alpha = 0.82f),
                             )
                         }
                     }
@@ -248,9 +254,9 @@ fun DataSecurityScreen(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5)),
-                        border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = FintechTheme.colors.surface),
+                        border = BorderStroke(1.dp, FintechTheme.colors.outline),
                     ) {
                         Column(
                             modifier = Modifier
@@ -261,14 +267,14 @@ fun DataSecurityScreen(
                             Text(
                                 text = "Estado actual en el dispositivo",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.Black,
+                                color = FintechTheme.colors.textPrimary,
                             )
                             Text(
                                 text = "${summary.accountsCount} cuentas · ${summary.categoriesCount} categorías · " +
                                     "${summary.transactionsCount} gastos/ingresos · ${summary.transfersCount} transferencias/devoluciones · " +
                                     "${summary.adjustmentsCount} ajustes · ${summary.recurrenceRulesCount} recurrentes",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.DarkGray,
+                                color = FintechTheme.colors.textSecondary,
                             )
                         }
                     }
@@ -279,19 +285,19 @@ fun DataSecurityScreen(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (uiState.isError) Color(0xFFFFEBEE) else Color(0xFFF0F0F0),
+                            containerColor = if (uiState.isError) FintechTheme.colors.expenseContainer else FintechTheme.colors.incomeContainer,
                         ),
                         border = BorderStroke(
                             1.dp,
-                            if (uiState.isError) MaterialTheme.colorScheme.error else Color.Black,
+                            if (uiState.isError) FintechTheme.colors.expenseBorder else FintechTheme.colors.incomeBorder,
                         ),
                     ) {
                         Text(
                             text = uiState.statusMessage,
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = if (uiState.isError) MaterialTheme.colorScheme.error else Color.Black,
+                            color = if (uiState.isError) FintechTheme.colors.onExpenseContainer else FintechTheme.colors.onIncomeContainer,
                             modifier = Modifier.padding(14.dp),
                         )
                     }
@@ -304,7 +310,10 @@ fun DataSecurityScreen(
                     title = "Exportar a CSV",
                     subtitle = "Exporta gastos, ingresos, transferencias, devoluciones y ajustes en formato tabular validado.",
                     enabled = !uiState.isBusy,
-                    onClick = onExportCsvClick,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onExportCsvClick()
+                    },
                 )
             }
 
@@ -314,7 +323,10 @@ fun DataSecurityScreen(
                     title = "Exportar copia de seguridad (.json)",
                     subtitle = "Copia portable completa con cuentas, categorías, movimientos, adelantos, ajustes y preferencias.",
                     enabled = !uiState.isBusy,
-                    onClick = onExportBackupClick,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onExportBackupClick()
+                    },
                 )
             }
 
@@ -324,7 +336,10 @@ fun DataSecurityScreen(
                     title = "Restaurar copia de seguridad",
                     subtitle = "Valida una copia JSON portable y reemplaza por completo los datos actuales tras confirmación.",
                     enabled = !uiState.isBusy,
-                    onClick = onImportBackupClick,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onImportBackupClick()
+                    },
                 )
             }
         }
@@ -335,6 +350,7 @@ fun DataSecurityScreen(
         val p = pending.preview
         AlertDialog(
             onDismissRequest = onDismissRestoreConfirmation,
+            containerColor = FintechTheme.colors.surface,
             title = { Text("Confirmar restauración completa") },
             text = {
                 Text(
@@ -350,11 +366,15 @@ fun DataSecurityScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = onConfirmRestore,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onConfirmRestore()
+                    },
                     enabled = !uiState.isBusy,
                 ) {
                     Text(
                         text = if (uiState.isBusy) "Restaurando..." else "Reemplazar y restaurar",
+                        color = FintechTheme.colors.expenseRed,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -385,9 +405,9 @@ private fun DataActionCard(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = FintechTheme.colors.surface),
+        border = BorderStroke(1.dp, FintechTheme.colors.outline),
     ) {
         Row(
             modifier = Modifier
@@ -397,14 +417,14 @@ private fun DataActionCard(
         ) {
             Surface(
                 modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = Color(0xFFF3F3F3),
+                shape = RoundedCornerShape(12.dp),
+                color = FintechTheme.colors.primaryContainer,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = Color.Black,
+                        tint = FintechTheme.colors.onPrimaryContainer,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -419,12 +439,12 @@ private fun DataActionCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.Black,
+                    color = FintechTheme.colors.textPrimary,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = FintechTheme.colors.textSecondary,
                 )
             }
         }

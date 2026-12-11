@@ -8,7 +8,10 @@ import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.data.local.entity.TransactionEntity
 import com.familyexpenses.app.data.repository.BackupRepository
+import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.domain.model.PortableBackupSnapshot
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.familyexpenses.app.domain.usecase.BackupRestoreUseCase
 import com.familyexpenses.app.domain.usecase.ExportCsvUseCase
 import kotlinx.coroutines.Dispatchers
@@ -62,10 +65,31 @@ class DataSecurityViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        val fakePrefs = object : UserPreferencesRepository {
+            override fun observePrivacyModeEnabled(): Flow<Boolean> = MutableStateFlow(false)
+            override fun setPrivacyModeEnabled(enabled: Boolean) {}
+            override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(true)
+            override fun setNotificationsEnabled(enabled: Boolean) {}
+            override fun getLastNotifiedPendingFingerprint(): String = ""
+            override fun setLastNotifiedPendingFingerprint(fingerprint: String) {}
+            override fun getLastExpensePayingAccountId(): String? = null
+            override fun setLastExpensePayingAccountId(accountId: String) {}
+            override fun getLastExpenseResponsibleAccountId(): String? = null
+            override fun setLastExpenseResponsibleAccountId(accountId: String) {}
+            override fun getLastExpenseCategoryId(): String? = null
+            override fun setLastExpenseCategoryId(categoryId: String) {}
+            override fun getLastIncomeAccountId(): String? = null
+            override fun setLastIncomeAccountId(accountId: String) {}
+            override fun getLastIncomeCategoryId(): String? = null
+            override fun setLastIncomeCategoryId(categoryId: String) {}
+            override fun getAccountIcon(accountId: String): String? = null
+            override fun setAccountIcon(accountId: String, icon: String) {}
+        }
         backupRestoreUseCase = BackupRestoreUseCase(fakeRepo)
         viewModel = DataSecurityViewModel(
             exportCsvUseCase = ExportCsvUseCase(fakeRepo),
             backupRestoreUseCase = backupRestoreUseCase,
+            userPreferencesRepository = fakePrefs,
         )
     }
 

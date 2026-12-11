@@ -7,9 +7,11 @@ import com.familyexpenses.app.core.model.TransactionType
 import com.familyexpenses.app.data.local.dao.AccountDao
 import com.familyexpenses.app.data.local.dao.CategoryDao
 import com.familyexpenses.app.data.local.dao.TransactionDao
+import com.familyexpenses.app.data.local.dao.TransferDao
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.data.local.entity.TransactionEntity
+import com.familyexpenses.app.data.local.entity.TransferEntity
 import com.familyexpenses.app.data.repository.AccountRepository
 import com.familyexpenses.app.data.repository.CategoryRepository
 import com.familyexpenses.app.data.repository.ExpenseRepository
@@ -170,9 +172,18 @@ class AnalysisViewModelTest {
             override fun setAccountIcon(accountId: String, icon: String) {}
         }
 
+        val fakeTransferDao = object : TransferDao {
+            override suspend fun insertTransfer(transfer: TransferEntity) {}
+            override fun observeTransfers(): Flow<List<TransferEntity>> = MutableStateFlow(emptyList())
+            override suspend fun getAllTransfers(): List<TransferEntity> = emptyList()
+            override suspend fun getTransferById(transferId: String): TransferEntity? = null
+            override suspend fun deleteTransfer(transferId: String) {}
+        }
+
         viewModel = AnalysisViewModel(
             accountRepository = AccountRepository(fakeAccountDao),
             expenseRepository = ExpenseRepository(fakeTransactionDao),
+            transferDao = fakeTransferDao,
             categoryRepository = CategoryRepository(fakeCategoryDao),
             userPreferencesRepository = fakePreferences,
             computeAnalysisUseCase = ComputeAnalysisUseCase(FilterMovementsUseCase()),
@@ -240,6 +251,9 @@ class AnalysisViewModelTest {
         assertEquals(4500L, state.totalExpensesMinor)
         assertEquals(115500L, state.totalMinor)
         val balanceDrillDown = viewModel.buildCategoryDrillDown("cat-food")
-        assertEquals(MovementTypeFilter.ALL.name, balanceDrillDown.typeFilterName)
+        assertEquals(MovementTypeFilter.ANALYSIS_BALANCE.name, balanceDrillDown.typeFilterName)
+        val transferDrillDown = viewModel.buildCategoryDrillDown(ComputeAnalysisUseCase.TRANSFERS_SLICE_CATEGORY_ID)
+        assertEquals(MovementTypeFilter.TRANSFERS.name, transferDrillDown.typeFilterName)
+        assertEquals("", transferDrillDown.categoryId)
     }
 }

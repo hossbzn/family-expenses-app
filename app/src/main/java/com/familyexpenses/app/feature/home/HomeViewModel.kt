@@ -2,6 +2,7 @@ package com.familyexpenses.app.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.familyexpenses.app.data.local.dao.DetectedPaymentDao
 import com.familyexpenses.app.data.local.dao.RecurrenceOccurrenceDao
 import com.familyexpenses.app.data.repository.ExpenseRepository
 import com.familyexpenses.app.data.repository.UserPreferencesRepository
@@ -12,30 +13,36 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     getDashboardSummaryUseCase: GetDashboardSummaryUseCase,
     getHistoryUseCase: GetHistoryUseCase,
     recurrenceOccurrenceDao: RecurrenceOccurrenceDao,
+    detectedPaymentDao: DetectedPaymentDao,
     private val expenseRepository: ExpenseRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val currentMonth = MutableStateFlow(YearMonth.now(ZoneId.systemDefault()))
+    private val pendingClockTick = MutableStateFlow(System.currentTimeMillis())
 
     val uiState: StateFlow<HomeUiState> = combine(
         getDashboardSummaryUseCase(currentMonth),
-        recurrenceOccurrenceDao.observePendingOccurrences(),
+        pendingClockTick.flatMapLatest { now -> recurrenceOccurrenceDao.observePendingOccurrences(now) },
+        detectedPaymentDao.observePendingCount(),
         getHistoryUseCase(),
         userPreferencesRepository.observePrivacyModeEnabled(),
-    ) { summary, pendingOccurrences, history, privacyEnabled ->
+    ) { summary, pendingOccurrences, pendingDetectedCount, history, privacyEnabled ->
         HomeUiState(
             personalCashBalanceMinor = summary.personalCashBalanceMinor,
             familyCashBalanceMinor = summary.familyCashBalanceMinor,
@@ -44,6 +51,7 @@ class HomeViewModel @Inject constructor(
             familyMonthlyNetMinor = summary.familyMonthlyNetMinor,
             currentMonthName = summary.currentMonthName,
             pendingRecurrencesCount = pendingOccurrences.size,
+            pendingDetectedPaymentsCount = pendingDetectedCount,
             recentMovements = history.take(3),
             privacyModeEnabled = privacyEnabled,
         )
@@ -57,6 +65,10 @@ class HomeViewModel @Inject constructor(
         if (currentMonth.value != targetMonth) {
             currentMonth.value = targetMonth
         }
+    }
+
+    fun refreshPendingTime(now: Long = System.currentTimeMillis()) {
+        pendingClockTick.value = now
     }
 
     fun togglePrivacyMode() {
@@ -79,6 +91,7 @@ data class HomeUiState(
     val familyMonthlyNetMinor: Long = 0L,
     val currentMonthName: String = "",
     val pendingRecurrencesCount: Int = 0,
+    val pendingDetectedPaymentsCount: Int = 0,
     val recentMovements: List<HistoryItem> = emptyList(),
     val privacyModeEnabled: Boolean = false,
 )

@@ -31,7 +31,7 @@ No interpretar transferencias como devolución automáticamente.
 
 ## 3. Inicio
 - Cabecera con saludo/subtítulo ("Buenos días / Resumen familiar"), botón de ojo para el Modo de Privacidad y botón de Ajustes (⚙️).
-- Tarjetas de Familia y Personal con el mismo peso y jerarquía visual: muestran únicamente el **saldo del mes en curso** (`ingresos − gastos` imputados a cuenta responsable + transferencias normales entrantes − transferencias normales salientes del mes; excluyendo devoluciones de adelanto, ajustes de saldo y meses anteriores), sin saldo agregado global. El saldo disponible real acumulado se consulta al pulsar cada tarjeta (Detalle de cuenta); en Análisis las transferencias normales siguen excluidas.
+- Tarjetas de Familia y Personal con el mismo peso y jerarquía visual: muestran únicamente el **saldo del mes en curso** (`ingresos − gastos` imputados a cuenta responsable + transferencias normales entrantes − transferencias normales salientes del mes; excluyendo devoluciones de adelanto, ajustes de saldo y meses anteriores), sin saldo agregado global. El saldo disponible real acumulado se consulta al pulsar cada tarjeta (Detalle de cuenta).
 - Botones grandes de acciones rápidas fijados en la parte inferior sobre la barra de navegación (para uso cómodo con una sola mano): **«Ingreso»** a la izquierda con icono `+` protagonista, y **«Gasto»** a la derecha con icono `−` protagonista (Gasto colocado a la derecha por ser la acción más frecuente).
 - Adelantos siempre visibles: «Familia te debe X», «Personal debe a Familia X» o «Sin adelantos pendientes», clic para detalle.
 - Sección «Últimos movimientos»:
@@ -66,7 +66,7 @@ No interpretar transferencias como devolución automáticamente.
 - Categorías: anillo monocromático y ranking con importes/porcentajes.
 - Evolución: una serie de barras (**Saldo**, **Ingresos** o **Gastos**); mensual para años/12 meses, diaria para mes; granularidad adecuada para rango personalizado. Meses futuros vacíos, no ceros ficticios.
 - Al pulsar categoría o barra abrir Movimientos con filtros aplicados; al volver recuperar íntegro el estado de Análisis.
-- Atribuir gastos a responsable y excluir transferencias, devoluciones y ajustes de ingresos/gastos.
+- Atribuir gastos a cuenta responsable. Al filtrar por una cuenta concreta (`Familia` o `Personal`), las transferencias normales (`NORMAL`) cuentan como gasto en la cuenta origen y como ingreso en la cuenta destino (agrupadas en la categoría «Transferencias» en Categorías); con el filtro `Todas` se compensan entre cuentas (neto 0, excluidas). Excluir siempre devoluciones de adelanto y ajustes de saldo.
 
 ## 7. Cuenta y transferencias
 - Solo Familia y Personal configurables (nombre/icono). No añadir cuentas desde V6, pero diseñar modelo extensible.

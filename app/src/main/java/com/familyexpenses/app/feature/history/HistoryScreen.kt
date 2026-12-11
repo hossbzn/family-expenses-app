@@ -283,6 +283,54 @@ fun HistoryScreen(
 
             HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
+            val totalMovements = uiState.dayGroups.sumOf { it.rows.size }
+            val hasActiveFilters = uiState.criteria.accountFilter !is MovementAccountFilter.All ||
+                uiState.criteria.typeFilter != MovementTypeFilter.ALL ||
+                uiState.criteria.categoryId != null ||
+                uiState.criteria.searchQuery.isNotBlank()
+
+            if (totalMovements > 0 || hasActiveFilters) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (totalMovements == 1) "1 movimiento" else "$totalMovements movimientos",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary,
+                    )
+                    if (hasActiveFilters) {
+                        Surface(
+                            onClick = onResetFilters,
+                            shape = CircleShape,
+                            color = colors.surfaceElevated,
+                            border = BorderStroke(1.dp, colors.outline),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "Limpiar filtros",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Lista compacta de dos líneas agrupada por día descendente en tarjetas Fintech
             if (uiState.dayGroups.isEmpty()) {
                 Box(
@@ -629,14 +677,17 @@ private fun SecondaryFiltersRow(
                 ),
             )
         }
-        val typeItems = listOf(
-            MovementTypeFilter.ALL to "Todos",
-            MovementTypeFilter.EXPENSES to "Gastos",
-            MovementTypeFilter.INCOMES to "Ingresos",
-            MovementTypeFilter.ADVANCES to "Adelantos",
-            MovementTypeFilter.TRANSFERS to "Transferencias",
-            MovementTypeFilter.REIMBURSEMENTS to "Devoluciones",
-        )
+        val typeItems = buildList {
+            add(MovementTypeFilter.ALL to "Todos")
+            if (selectedType == MovementTypeFilter.ANALYSIS_BALANCE) {
+                add(MovementTypeFilter.ANALYSIS_BALANCE to "Saldo")
+            }
+            add(MovementTypeFilter.EXPENSES to "Gastos")
+            add(MovementTypeFilter.INCOMES to "Ingresos")
+            add(MovementTypeFilter.ADVANCES to "Adelantos")
+            add(MovementTypeFilter.TRANSFERS to "Transferencias")
+            add(MovementTypeFilter.REIMBURSEMENTS to "Devoluciones")
+        }
         items(typeItems) { (typeFilter, label) ->
             val selectedContainer = when (typeFilter) {
                 MovementTypeFilter.INCOMES -> colors.incomeContainer

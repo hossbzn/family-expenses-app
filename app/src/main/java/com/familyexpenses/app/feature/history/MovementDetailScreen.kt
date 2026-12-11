@@ -1,5 +1,6 @@
-package com.familyexpenses.app.feature.history
+﻿package com.familyexpenses.app.feature.history
 
+import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +58,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -128,6 +131,7 @@ fun MovementDetailScreen(
     onConfirmDelete: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
+    val haptics = LocalHapticFeedback.current
     var showDatePicker by remember { mutableStateOf(false) }
 
     val title = when (uiState.kind) {
@@ -138,6 +142,7 @@ fun MovementDetailScreen(
     }
 
     Scaffold(
+        containerColor = FintechTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -160,14 +165,15 @@ fun MovementDetailScreen(
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = "Eliminar movimiento",
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = FintechTheme.colors.expenseRed,
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = FintechTheme.colors.background,
+                    titleContentColor = FintechTheme.colors.textPrimary,
+                    navigationIconContentColor = FintechTheme.colors.textPrimary,
                 ),
             )
         },
@@ -176,34 +182,40 @@ fun MovementDetailScreen(
             if (!uiState.isLoading && !uiState.notFound) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    tonalElevation = 2.dp,
-                    shadowElevation = 4.dp,
+                    color = FintechTheme.colors.surface,
+                    shadowElevation = 0.dp,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .imePadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Button(
-                            onClick = onSave,
-                            enabled = uiState.isSaveEnabled,
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = FintechTheme.colors.divider)
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Black,
-                                contentColor = Color.White,
-                                disabledContainerColor = Color.LightGray,
-                                disabledContentColor = Color.DarkGray,
-                            ),
+                                .navigationBarsPadding()
+                                .imePadding()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                         ) {
-                            Text(
-                                text = if (uiState.isSaving) "Guardando..." else "Guardar cambios",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            )
+                            Button(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSave()
+                                },
+                                enabled = uiState.isSaveEnabled,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp),
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = FintechTheme.colors.primary,
+                                    contentColor = FintechTheme.colors.onPrimary,
+                                    disabledContainerColor = FintechTheme.colors.surfaceElevated,
+                                    disabledContentColor = FintechTheme.colors.textSecondary,
+                                ),
+                            ) {
+                                Text(
+                                    text = if (uiState.isSaving) "Guardando..." else "Guardar cambios",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                )
+                            }
                         }
                     }
                 }
@@ -218,7 +230,7 @@ fun MovementDetailScreen(
                         .padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = Color.Black)
+                    CircularProgressIndicator(color = FintechTheme.colors.primary)
                 }
             }
             uiState.notFound -> {
@@ -231,7 +243,7 @@ fun MovementDetailScreen(
                     Text(
                         text = "No se encontró el movimiento.",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.Gray,
+                        color = FintechTheme.colors.textSecondary,
                     )
                 }
             }
@@ -244,154 +256,231 @@ fun MovementDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    OutlinedTextField(
-                        value = uiState.amountInput,
-                        onValueChange = onAmountChanged,
-                        label = { Text("Importe (€)") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        shape = RoundedCornerShape(10.dp),
+                    // 1. Importe y cuentas
+                    Surface(
+                        color = FintechTheme.colors.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, FintechTheme.colors.outline),
                         modifier = Modifier.fillMaxWidth(),
-                    )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = uiState.amountInput,
+                                onValueChange = onAmountChanged,
+                                label = { Text("Importe (€)") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
 
-                    when (uiState.kind) {
-                        MovementKind.EXPENSE -> {
-                            AccountSelectionRow(
-                                label = "Pagado desde",
-                                accounts = uiState.accounts,
-                                selectedId = uiState.payingAccountId,
-                                onSelected = onPayingAccountSelected,
-                            )
-                            AccountSelectionRow(
-                                label = "Gasto de",
-                                accounts = uiState.accounts,
-                                selectedId = uiState.responsibleAccountId,
-                                onSelected = onResponsibleAccountSelected,
-                            )
-                            if (uiState.isAdvance) {
-                                Surface(
-                                    color = Color(0xFFF5F5F5),
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
+                            when (uiState.kind) {
+                                MovementKind.EXPENSE -> {
+                                    AccountSelectionRow(
+                                        label = "Pagado desde",
+                                        accounts = uiState.accounts,
+                                        selectedId = uiState.payingAccountId,
+                                        onSelected = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onPayingAccountSelected(it)
+                                        },
+                                    )
+                                    AccountSelectionRow(
+                                        label = "Gasto de",
+                                        accounts = uiState.accounts,
+                                        selectedId = uiState.responsibleAccountId,
+                                        onSelected = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onResponsibleAccountSelected(it)
+                                        },
+                                    )
+                                    if (uiState.isAdvance) {
+                                        Surface(
+                                            color = FintechTheme.colors.primaryContainer,
+                                            shape = RoundedCornerShape(12.dp),
+                                            border = BorderStroke(1.dp, FintechTheme.colors.outline),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(
+                                                text = "Este gasto genera un adelanto automático entre cuentas.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = FintechTheme.colors.onPrimaryContainer,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                MovementKind.INCOME -> {
+                                    AccountSelectionRow(
+                                        label = "Ingresar en",
+                                        accounts = uiState.accounts,
+                                        selectedId = uiState.payingAccountId,
+                                        onSelected = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onPayingAccountSelected(it)
+                                        },
+                                    )
+                                }
+                                MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> {
                                     Text(
-                                        text = "Este gasto genera un adelanto automático entre cuentas.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.DarkGray,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        text = "Tipo de operación",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = FintechTheme.colors.textSecondary,
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        TypeOptionChip(
+                                            label = "Transferencia normal",
+                                            isSelected = uiState.transferType == TransferType.NORMAL,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onTransferTypeSelected(TransferType.NORMAL)
+                                            },
+                                        )
+                                        TypeOptionChip(
+                                            label = "Devolución",
+                                            isSelected = uiState.transferType == TransferType.REIMBURSEMENT,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onTransferTypeSelected(TransferType.REIMBURSEMENT)
+                                            },
+                                        )
+                                    }
+                                    AccountSelectionRow(
+                                        label = "Desde",
+                                        accounts = uiState.accounts,
+                                        selectedId = uiState.payingAccountId,
+                                        onSelected = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onPayingAccountSelected(it)
+                                        },
+                                    )
+                                    AccountSelectionRow(
+                                        label = "Hacia",
+                                        accounts = uiState.accounts,
+                                        selectedId = uiState.responsibleAccountId,
+                                        onSelected = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onResponsibleAccountSelected(it)
+                                        },
                                     )
                                 }
                             }
                         }
-                        MovementKind.INCOME -> {
-                            AccountSelectionRow(
-                                label = "Ingresar en",
-                                accounts = uiState.accounts,
-                                selectedId = uiState.payingAccountId,
-                                onSelected = onPayingAccountSelected,
-                            )
-                        }
-                        MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> {
-                            Text(
-                                text = "Tipo de operación",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.Gray,
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                TypeOptionChip(
-                                    label = "Transferencia normal",
-                                    isSelected = uiState.transferType == TransferType.NORMAL,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { onTransferTypeSelected(TransferType.NORMAL) },
-                                )
-                                TypeOptionChip(
-                                    label = "Devolución",
-                                    isSelected = uiState.transferType == TransferType.REIMBURSEMENT,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { onTransferTypeSelected(TransferType.REIMBURSEMENT) },
-                                )
-                            }
-                            AccountSelectionRow(
-                                label = "Desde",
-                                accounts = uiState.accounts,
-                                selectedId = uiState.payingAccountId,
-                                onSelected = onPayingAccountSelected,
-                            )
-                            AccountSelectionRow(
-                                label = "Hacia",
-                                accounts = uiState.accounts,
-                                selectedId = uiState.responsibleAccountId,
-                                onSelected = onResponsibleAccountSelected,
-                            )
-                        }
                     }
 
+                    // 2. Categoría
                     if (uiState.categories.isNotEmpty()) {
-                        Text(
-                            text = "Categoría",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color.Gray,
-                        )
-                        FlowRow(
+                        Surface(
+                            color = FintechTheme.colors.surface,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, FintechTheme.colors.outline),
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            uiState.categories.forEach { category ->
-                                val isSelected = category.id == uiState.categoryId
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { onCategorySelected(category.id) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = resolveCategoryIcon(category.icon),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    },
-                                    label = { Text(category.name) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = Color.Black,
-                                        selectedLabelColor = Color.White,
-                                        selectedLeadingIconColor = Color.White,
-                                    ),
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    text = "Categoría",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = FintechTheme.colors.textSecondary,
                                 )
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    uiState.categories.forEach { category ->
+                                        val isSelected = category.id == uiState.categoryId
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onCategorySelected(category.id)
+                                            },
+                                            shape = RoundedCornerShape(50),
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = resolveCategoryIcon(category.icon),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            },
+                                            label = { Text(category.name) },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                containerColor = FintechTheme.colors.background,
+                                                labelColor = FintechTheme.colors.textPrimary,
+                                                iconColor = FintechTheme.colors.textSecondary,
+                                                selectedContainerColor = FintechTheme.colors.primary,
+                                                selectedLabelColor = FintechTheme.colors.onPrimary,
+                                                selectedLeadingIconColor = FintechTheme.colors.onPrimary,
+                                            ),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
-                    OutlinedTextField(
-                        value = uiState.noteInput,
-                        onValueChange = onNoteChanged,
-                        label = { Text("Nota o descripción (opcional)") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
+                    // 3. Nota y fecha
+                    Surface(
+                        color = FintechTheme.colors.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, FintechTheme.colors.outline),
                         modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    val formattedDate = remember(uiState.occurredAt) {
-                        val sdf = SimpleDateFormat("EEEE, d 'de' MMMM yyyy", Locale("es", "ES"))
-                        sdf.format(Date(uiState.occurredAt)).replaceFirstChar { it.uppercase() }
-                    }
-
-                    OutlinedButton(
-                        onClick = { showDatePicker = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(10.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarToday,
-                            contentDescription = "Cambiar fecha",
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = formattedDate)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = uiState.noteInput,
+                                onValueChange = onNoteChanged,
+                                label = { Text("Nota o descripción (opcional)") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            val formattedDate = remember(uiState.occurredAt) {
+                                val sdf = SimpleDateFormat("EEEE, d 'de' MMMM yyyy", Locale("es", "ES"))
+                                sdf.format(Date(uiState.occurredAt)).replaceFirstChar { it.uppercase() }
+                            }
+
+                            OutlinedButton(
+                                onClick = { showDatePicker = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, FintechTheme.colors.outline),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = FintechTheme.colors.textPrimary,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarToday,
+                                    contentDescription = "Cambiar fecha",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(text = formattedDate)
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -403,11 +492,17 @@ fun MovementDetailScreen(
     if (uiState.showDeleteDialog) {
         AlertDialog(
             onDismissRequest = onDismissDeleteDialog,
+            containerColor = FintechTheme.colors.surface,
             title = { Text("¿Eliminar movimiento?") },
             text = { Text("Se eliminará de forma permanente y se recalcularán los saldos y adelantos.") },
             confirmButton = {
-                TextButton(onClick = onConfirmDelete) {
-                    Text("Eliminar", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                TextButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onConfirmDelete()
+                    },
+                ) {
+                    Text("Eliminar", color = FintechTheme.colors.expenseRed, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -457,7 +552,7 @@ private fun AccountSelectionRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            color = Color.DarkGray,
+            color = FintechTheme.colors.textSecondary,
             modifier = Modifier.width(105.dp),
         )
         Row(
@@ -471,9 +566,9 @@ private fun AccountSelectionRow(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 42.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isSelected) Color.Black else Color(0xFFF5F5F5),
-                    border = BorderStroke(1.dp, if (isSelected) Color.Black else Color(0xFFE0E0E0)),
+                    shape = RoundedCornerShape(50),
+                    color = if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
+                    border = BorderStroke(1.dp, if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -481,7 +576,7 @@ private fun AccountSelectionRow(
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                             ),
-                            color = if (isSelected) Color.White else Color.Black,
+                            color = if (isSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
                         )
                     }
                 }
@@ -500,9 +595,9 @@ private fun TypeOptionChip(
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 42.dp),
-        shape = RoundedCornerShape(8.dp),
-        color = if (isSelected) Color.Black else Color(0xFFF5F5F5),
-        border = BorderStroke(1.dp, if (isSelected) Color.Black else Color(0xFFE0E0E0)),
+        shape = RoundedCornerShape(50),
+        color = if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
+        border = BorderStroke(1.dp, if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -510,7 +605,7 @@ private fun TypeOptionChip(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                 ),
-                color = if (isSelected) Color.White else Color.Black,
+                color = if (isSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
             )
         }
     }

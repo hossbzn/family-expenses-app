@@ -14,6 +14,7 @@ import com.familyexpenses.app.data.local.entity.TransferEntity
 import com.familyexpenses.app.data.repository.AccountRepository
 import com.familyexpenses.app.data.repository.ExpenseRepository
 import com.familyexpenses.app.data.repository.TransferRepository
+import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.domain.usecase.ComputeNetDebtUseCase
 import com.familyexpenses.app.domain.usecase.ExecuteTransferUseCase
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,28 @@ class TransferViewModelTest {
     private val accountsFlow = MutableStateFlow(listOf(personalAccount, familyAccount))
     private val transactionsFlow = MutableStateFlow<List<TransactionEntity>>(emptyList())
     private val transfersFlow = MutableStateFlow<List<TransferEntity>>(emptyList())
+    private val privacyModeFlow = MutableStateFlow(false)
+
+    private val fakeUserPreferencesRepository = object : UserPreferencesRepository {
+        override fun observePrivacyModeEnabled(): Flow<Boolean> = privacyModeFlow
+        override fun setPrivacyModeEnabled(enabled: Boolean) { privacyModeFlow.value = enabled }
+        override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(true)
+        override fun setNotificationsEnabled(enabled: Boolean) {}
+        override fun getLastNotifiedPendingFingerprint(): String = ""
+        override fun setLastNotifiedPendingFingerprint(fingerprint: String) {}
+        override fun getLastExpensePayingAccountId(): String? = null
+        override fun setLastExpensePayingAccountId(accountId: String) {}
+        override fun getLastExpenseResponsibleAccountId(): String? = null
+        override fun setLastExpenseResponsibleAccountId(accountId: String) {}
+        override fun getLastExpenseCategoryId(): String? = null
+        override fun setLastExpenseCategoryId(categoryId: String) {}
+        override fun getLastIncomeAccountId(): String? = null
+        override fun setLastIncomeAccountId(accountId: String) {}
+        override fun getLastIncomeCategoryId(): String? = null
+        override fun setLastIncomeCategoryId(categoryId: String) {}
+        override fun getAccountIcon(accountId: String): String? = null
+        override fun setAccountIcon(accountId: String, icon: String) {}
+    }
 
     private val fakeAccountDao = object : AccountDao {
         override suspend fun upsert(account: AccountEntity) {}
@@ -110,6 +133,7 @@ class TransferViewModelTest {
         accountsFlow.value = listOf(personalAccount, familyAccount)
         transactionsFlow.value = emptyList()
         transfersFlow.value = emptyList()
+        privacyModeFlow.value = false
 
         val accountRepository = AccountRepository(fakeAccountDao)
         val expenseRepository = ExpenseRepository(fakeTransactionDao)
@@ -120,6 +144,7 @@ class TransferViewModelTest {
             accountRepository = accountRepository,
             expenseRepository = expenseRepository,
             transferRepository = transferRepository,
+            userPreferencesRepository = fakeUserPreferencesRepository,
             computeNetDebtUseCase = computeNetDebtUseCase,
             executeTransferUseCase = ExecuteTransferUseCase(
                 accountRepository = accountRepository,
@@ -364,6 +389,7 @@ class TransferViewModelTest {
             accountRepository = accountRepository,
             expenseRepository = expenseRepository,
             transferRepository = transferRepository,
+            userPreferencesRepository = fakeUserPreferencesRepository,
             computeNetDebtUseCase = computeNetDebtUseCase,
             executeTransferUseCase = ExecuteTransferUseCase(
                 accountRepository = accountRepository,
@@ -383,5 +409,34 @@ class TransferViewModelTest {
         assertEquals("65", state.amountInput)
         assertEquals(6500L, state.amountMinor)
         assertTrue(state.isSaveEnabled)
+    }
+
+    @Test
+    fun `privacy mode masks pending debt amount in validation message`() = runTest {
+        transactionsFlow.value = listOf(
+            TransactionEntity(
+                id = "tx-1",
+                type = TransactionType.EXPENSE,
+                amountMinor = 5000L,
+                payingAccountId = "account-personal",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-food",
+                note = "Compra",
+                occurredAt = 100L,
+                createdAt = 100L,
+            ),
+        )
+        privacyModeFlow.value = true
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+
+        viewModel.onTypeSelected(TransferType.REIMBURSEMENT)
+        viewModel.onDigit('9')
+        viewModel.onDigit('9')
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.privacyModeEnabled)
+        assertEquals("El importe supera la deuda pendiente (•••• €).", state.validationMessage)
     }
 }

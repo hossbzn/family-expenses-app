@@ -4,6 +4,8 @@ import com.familyexpenses.app.core.model.AccountType
 import com.familyexpenses.app.domain.model.HistoryItem
 import com.familyexpenses.app.domain.model.MovementKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.YearMonth
@@ -192,5 +194,21 @@ class FilterMovementsUseCaseTest {
             zoneId = zoneId,
         )
         assertEquals(listOf("exp-pers"), bySearch.map { it.id })
+    }
+
+    @Test
+    fun `analysis balance filter excludes reimbursements and includes normal transfers only for single account`() {
+        val allBalance = useCase(
+            items = allItems,
+            criteria = MovementFilterCriteria(
+                accountFilter = MovementAccountFilter.All,
+                typeFilter = MovementTypeFilter.ANALYSIS_BALANCE,
+                periodFilter = MovementPeriodFilter.Year(2026),
+            ),
+            zoneId = zoneId,
+        )
+        assertFalse(allBalance.any { it.id == "tr-reimb" })
+        assertTrue(allBalance.any { it.id == "exp-adv" })
+        assertTrue(allBalance.any { it.id == "inc-fam" })
     }
 }

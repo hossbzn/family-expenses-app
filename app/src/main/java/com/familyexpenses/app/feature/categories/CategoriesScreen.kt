@@ -1,5 +1,6 @@
-package com.familyexpenses.app.feature.categories
+﻿package com.familyexpenses.app.feature.categories
 
+import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,10 +30,12 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +55,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -117,7 +121,10 @@ fun CategoriesScreen(
     onMoveOrderDown: (String) -> Unit,
     onSetArchived: (String, Boolean) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
+
     Scaffold(
+        containerColor = FintechTheme.colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -135,16 +142,21 @@ fun CategoriesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    containerColor = FintechTheme.colors.background,
+                    titleContentColor = FintechTheme.colors.textPrimary,
+                    navigationIconContentColor = FintechTheme.colors.textPrimary,
                 ),
             )
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = onOpenCreate,
-                containerColor = Color.Black,
-                contentColor = Color.White,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenCreate()
+                },
+                shape = RoundedCornerShape(16.dp),
+                containerColor = FintechTheme.colors.primary,
+                contentColor = FintechTheme.colors.onPrimary,
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Nueva categoría")
             }
@@ -158,23 +170,30 @@ fun CategoriesScreen(
             val selectedTabIndex = if (uiState.selectedTab == CategoryType.EXPENSE) 0 else 1
             TabRow(
                 selectedTabIndex = selectedTabIndex,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = Color.Black,
+                containerColor = FintechTheme.colors.background,
+                contentColor = FintechTheme.colors.primary,
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        color = Color.Black,
+                        color = FintechTheme.colors.primary,
                     )
                 },
+                divider = { HorizontalDivider(color = FintechTheme.colors.divider) },
             ) {
                 Tab(
                     selected = uiState.selectedTab == CategoryType.EXPENSE,
-                    onClick = { onTabSelected(CategoryType.EXPENSE) },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onTabSelected(CategoryType.EXPENSE)
+                    },
                     text = { Text("Gastos", fontWeight = FontWeight.SemiBold) },
                 )
                 Tab(
                     selected = uiState.selectedTab == CategoryType.INCOME,
-                    onClick = { onTabSelected(CategoryType.INCOME) },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onTabSelected(CategoryType.INCOME)
+                    },
                     text = { Text("Ingresos", fontWeight = FontWeight.SemiBold) },
                 )
             }
@@ -189,12 +208,12 @@ fun CategoriesScreen(
                         Text(
                             text = "Favoritas (${uiState.expenseFavorites.size}/${ManageCategoriesUseCase.MAX_FAVORITE_EXPENSE_CATEGORIES})",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.Black,
+                            color = FintechTheme.colors.textPrimary,
                         )
                         Text(
                             text = "Aparecen en la cuadrícula rápida de Nuevo gasto. Usa la estrella o las flechas para ordenar.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = FintechTheme.colors.textSecondary,
                         )
                     }
 
@@ -210,9 +229,18 @@ fun CategoriesScreen(
                             canMoveUp = idx > 0,
                             canMoveDown = idx < uiState.expenseFavorites.lastIndex,
                             onClick = { onOpenEdit(category) },
-                            onToggleFavorite = { onToggleFavorite(category) },
-                            onMoveUp = { onMoveFavoriteUp(category.id) },
-                            onMoveDown = { onMoveFavoriteDown(category.id) },
+                            onToggleFavorite = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onToggleFavorite(category)
+                            },
+                            onMoveUp = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onMoveFavoriteUp(category.id)
+                            },
+                            onMoveDown = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onMoveFavoriteDown(category.id)
+                            },
                         )
                     }
 
@@ -221,7 +249,7 @@ fun CategoriesScreen(
                         Text(
                             text = "Otras categorías de gasto",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.Black,
+                            color = FintechTheme.colors.textPrimary,
                         )
                     }
 
@@ -230,7 +258,7 @@ fun CategoriesScreen(
                             Text(
                                 text = "Todas las categorías de gasto activas están en favoritas.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray,
+                                color = FintechTheme.colors.textSecondary,
                             )
                         }
                     } else {
@@ -246,9 +274,18 @@ fun CategoriesScreen(
                                 canMoveUp = idx > 0,
                                 canMoveDown = idx < uiState.expenseOthers.lastIndex,
                                 onClick = { onOpenEdit(category) },
-                                onToggleFavorite = { onToggleFavorite(category) },
-                                onMoveUp = { onMoveOrderUp(category.id) },
-                                onMoveDown = { onMoveOrderDown(category.id) },
+                                onToggleFavorite = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onToggleFavorite(category)
+                                },
+                                onMoveUp = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onMoveOrderUp(category.id)
+                                },
+                                onMoveDown = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onMoveOrderDown(category.id)
+                                },
                             )
                         }
                     }
@@ -257,12 +294,12 @@ fun CategoriesScreen(
                         Text(
                             text = "Categorías de ingresos (orden manual)",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.Black,
+                            color = FintechTheme.colors.textPrimary,
                         )
                         Text(
                             text = "Los ingresos muestran todas las categorías activas en este orden.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = FintechTheme.colors.textSecondary,
                         )
                     }
 
@@ -279,8 +316,14 @@ fun CategoriesScreen(
                             canMoveDown = idx < uiState.incomeCategories.lastIndex,
                             onClick = { onOpenEdit(category) },
                             onToggleFavorite = {},
-                            onMoveUp = { onMoveOrderUp(category.id) },
-                            onMoveDown = { onMoveOrderDown(category.id) },
+                            onMoveUp = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onMoveOrderUp(category.id)
+                            },
+                            onMoveDown = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onMoveOrderDown(category.id)
+                            },
                         )
                     }
                 }
@@ -306,9 +349,9 @@ fun CategoriesScreen(
                         ) { category ->
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF3F3F3)),
-                                border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = FintechTheme.colors.surfaceElevated),
+                                border = BorderStroke(1.dp, FintechTheme.colors.outline),
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -319,17 +362,22 @@ fun CategoriesScreen(
                                     Icon(
                                         imageVector = resolveAppIcon(category.icon),
                                         contentDescription = null,
-                                        tint = Color.Gray,
+                                        tint = FintechTheme.colors.textSecondary,
                                         modifier = Modifier.size(20.dp),
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = category.name,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.Gray,
+                                        color = FintechTheme.colors.textSecondary,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    TextButton(onClick = { onSetArchived(category.id, false) }) {
+                                    TextButton(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSetArchived(category.id, false)
+                                        },
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.Unarchive,
                                             contentDescription = null,
@@ -355,10 +403,14 @@ fun CategoriesScreen(
             onIconSelected = onEditorIconSelected,
             onTypeSelected = onEditorTypeSelected,
             onArchiveClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 editor.editingCategoryId?.let { id -> onSetArchived(id, true) }
             },
             onDismiss = onDismissEditor,
-            onSave = onSaveEditor,
+            onSave = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onSaveEditor()
+            },
         )
     }
 
@@ -366,6 +418,7 @@ fun CategoriesScreen(
     if (prompt != null) {
         AlertDialog(
             onDismissRequest = onDismissReplacementPrompt,
+            containerColor = FintechTheme.colors.surface,
             title = { Text("Sustituir favorita (7/7)") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -381,13 +434,16 @@ fun CategoriesScreen(
                     ) {
                         items(prompt.currentFavorites, key = { it.id }) { fav ->
                             Surface(
-                                onClick = { onConfirmFavoriteReplacement(fav.id) },
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onConfirmFavoriteReplacement(fav.id)
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFF5F5F5),
-                                border = BorderStroke(1.dp, Color(0xFFE0E0E0)),
+                                shape = RoundedCornerShape(12.dp),
+                                color = FintechTheme.colors.surfaceElevated,
+                                border = BorderStroke(1.dp, FintechTheme.colors.outline),
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -399,13 +455,13 @@ fun CategoriesScreen(
                                     Icon(
                                         imageVector = resolveAppIcon(fav.icon),
                                         contentDescription = null,
-                                        tint = Color.Black,
+                                        tint = FintechTheme.colors.textPrimary,
                                         modifier = Modifier.size(20.dp),
                                     )
                                     Text(
                                         text = fav.name,
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = Color.Black,
+                                        color = FintechTheme.colors.textPrimary,
                                     )
                                 }
                             }
@@ -441,29 +497,32 @@ private fun CategoryManageRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isFavorite) Color(0xFFF7F7F7) else Color.White,
+            containerColor = FintechTheme.colors.surface,
         ),
-        border = BorderStroke(1.dp, if (isFavorite) Color(0xFFD0D0D0) else Color(0xFFEEEEEE)),
+        border = BorderStroke(
+            1.dp,
+            if (isFavorite) FintechTheme.colors.primary.copy(alpha = 0.35f) else FintechTheme.colors.outline,
+        ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (badgeText != null) {
                 Surface(
                     modifier = Modifier.size(24.dp),
-                    shape = RoundedCornerShape(6.dp),
-                    color = Color.Black,
+                    shape = RoundedCornerShape(8.dp),
+                    color = FintechTheme.colors.primary,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = badgeText,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
+                            color = FintechTheme.colors.onPrimary,
                         )
                     }
                 }
@@ -473,7 +532,7 @@ private fun CategoryManageRow(
             Icon(
                 imageVector = resolveAppIcon(category.icon),
                 contentDescription = null,
-                tint = Color.Black,
+                tint = FintechTheme.colors.textPrimary,
                 modifier = Modifier.size(20.dp),
             )
 
@@ -482,7 +541,7 @@ private fun CategoryManageRow(
             Text(
                 text = category.name,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.Black,
+                color = FintechTheme.colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -513,7 +572,7 @@ private fun CategoryManageRow(
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                         contentDescription = if (isFavorite) "Quitar de favoritas" else "Marcar favorita",
-                        tint = if (isFavorite) Color.Black else Color.Gray,
+                        tint = if (isFavorite) FintechTheme.colors.primary else FintechTheme.colors.textSecondary,
                     )
                 }
             }
@@ -535,6 +594,7 @@ private fun CategoryEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = FintechTheme.colors.surface,
         title = {
             Text(if (isEditing) "Editar categoría" else "Nueva categoría")
         },
@@ -545,6 +605,7 @@ private fun CategoryEditorDialog(
                     onValueChange = onNameChanged,
                     label = { Text("Nombre") },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -558,14 +619,14 @@ private fun CategoryEditorDialog(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (expenseSelected) Color.Black else Color(0xFFF5F5F5),
-                        border = BorderStroke(1.dp, if (expenseSelected) Color.Black else Color(0xFFE0E0E0)),
+                        shape = RoundedCornerShape(50),
+                        color = if (expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
+                        border = BorderStroke(1.dp, if (expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "Gasto",
-                                color = if (expenseSelected) Color.White else Color.Black,
+                                color = if (expenseSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -575,14 +636,14 @@ private fun CategoryEditorDialog(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (!expenseSelected) Color.Black else Color(0xFFF5F5F5),
-                        border = BorderStroke(1.dp, if (!expenseSelected) Color.Black else Color(0xFFE0E0E0)),
+                        shape = RoundedCornerShape(50),
+                        color = if (!expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
+                        border = BorderStroke(1.dp, if (!expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "Ingreso",
-                                color = if (!expenseSelected) Color.White else Color.Black,
+                                color = if (!expenseSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -600,15 +661,15 @@ private fun CategoryEditorDialog(
                         Surface(
                             onClick = { onIconSelected(option.key) },
                             modifier = Modifier.size(48.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (selected) Color.Black else Color(0xFFF5F5F5),
-                            border = BorderStroke(1.dp, if (selected) Color.Black else Color(0xFFE0E0E0)),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) FintechTheme.colors.primary else FintechTheme.colors.background,
+                            border = BorderStroke(1.dp, if (selected) FintechTheme.colors.primary else FintechTheme.colors.outline),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = resolveAppIcon(option.key),
                                     contentDescription = option.label,
-                                    tint = if (selected) Color.White else Color.Black,
+                                    tint = if (selected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
                                     modifier = Modifier.size(22.dp),
                                 )
                             }
@@ -622,7 +683,11 @@ private fun CategoryEditorDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, FintechTheme.colors.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = FintechTheme.colors.textPrimary,
+                        ),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Archive,
@@ -637,7 +702,7 @@ private fun CategoryEditorDialog(
                 if (editor.errorMessage != null) {
                     Text(
                         text = editor.errorMessage,
-                        color = MaterialTheme.colorScheme.error,
+                        color = FintechTheme.colors.expenseRed,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -645,7 +710,7 @@ private fun CategoryEditorDialog(
         },
         confirmButton = {
             TextButton(onClick = onSave) {
-                Text("Guardar")
+                Text("Guardar", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

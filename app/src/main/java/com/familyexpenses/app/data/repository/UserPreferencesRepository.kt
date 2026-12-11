@@ -32,6 +32,15 @@ interface UserPreferencesRepository {
     fun setAccountIcon(accountId: String, icon: String)
     fun observeThemeMode(): Flow<AppThemeMode> = flowOf(AppThemeMode.SYSTEM)
     fun setThemeMode(mode: AppThemeMode) = Unit
+    fun observeLastBackupTimestamp(): Flow<Long?> = flowOf(null)
+    fun setLastBackupTimestamp(timestampMillis: Long) = Unit
+    fun observePaymentDetectionEnabled(): Flow<Boolean> = flowOf(false)
+    fun isPaymentDetectionEnabled(): Boolean = false
+    fun setPaymentDetectionEnabled(enabled: Boolean) = Unit
+    fun isPaymentSourceEnabled(sourceKey: String): Boolean = true
+    fun setPaymentSourceEnabled(sourceKey: String, enabled: Boolean) = Unit
+    fun getPaymentSourceDefaultAccountId(sourceKey: String): String? = null
+    fun setPaymentSourceDefaultAccountId(sourceKey: String, accountId: String) = Unit
 }
 
 @Singleton
@@ -52,6 +61,14 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         prefs.getString(KEY_THEME_MODE, null)
             ?.let { raw -> runCatching { AppThemeMode.valueOf(raw) }.getOrNull() }
             ?: AppThemeMode.SYSTEM,
+    )
+
+    private val lastBackupTimestampState = MutableStateFlow(
+        prefs.getLong(KEY_LAST_BACKUP_TIMESTAMP, -1L).takeIf { it > 0L },
+    )
+
+    private val paymentDetectionState = MutableStateFlow(
+        prefs.getBoolean(KEY_PAYMENT_DETECTION_ENABLED, false),
     )
 
     override fun observePrivacyModeEnabled(): Flow<Boolean> = privacyModeState.asStateFlow()
@@ -117,6 +134,36 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         themeModeState.value = mode
     }
 
+    override fun observeLastBackupTimestamp(): Flow<Long?> = lastBackupTimestampState.asStateFlow()
+
+    override fun setLastBackupTimestamp(timestampMillis: Long) {
+        prefs.edit { putLong(KEY_LAST_BACKUP_TIMESTAMP, timestampMillis) }
+        lastBackupTimestampState.value = timestampMillis
+    }
+
+    override fun observePaymentDetectionEnabled(): Flow<Boolean> = paymentDetectionState.asStateFlow()
+
+    override fun isPaymentDetectionEnabled(): Boolean = paymentDetectionState.value
+
+    override fun setPaymentDetectionEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_PAYMENT_DETECTION_ENABLED, enabled) }
+        paymentDetectionState.value = enabled
+    }
+
+    override fun isPaymentSourceEnabled(sourceKey: String): Boolean =
+        prefs.getBoolean("$KEY_PAYMENT_SOURCE_ENABLED_PREFIX$sourceKey", true)
+
+    override fun setPaymentSourceEnabled(sourceKey: String, enabled: Boolean) {
+        prefs.edit { putBoolean("$KEY_PAYMENT_SOURCE_ENABLED_PREFIX$sourceKey", enabled) }
+    }
+
+    override fun getPaymentSourceDefaultAccountId(sourceKey: String): String? =
+        prefs.getString("$KEY_PAYMENT_SOURCE_ACCOUNT_PREFIX$sourceKey", null)
+
+    override fun setPaymentSourceDefaultAccountId(sourceKey: String, accountId: String) {
+        prefs.edit { putString("$KEY_PAYMENT_SOURCE_ACCOUNT_PREFIX$sourceKey", accountId) }
+    }
+
     companion object {
         private const val PREFS_NAME = "family_expenses_user_prefs"
         private const val KEY_PRIVACY_MODE_ENABLED = "privacy_mode_enabled"
@@ -129,5 +176,9 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         private const val KEY_LAST_INCOME_CATEGORY_ID = "last_income_category_id"
         private const val KEY_ACCOUNT_ICON_PREFIX = "account_icon_"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_LAST_BACKUP_TIMESTAMP = "last_backup_timestamp"
+        private const val KEY_PAYMENT_DETECTION_ENABLED = "payment_detection_enabled"
+        private const val KEY_PAYMENT_SOURCE_ENABLED_PREFIX = "payment_source_enabled_"
+        private const val KEY_PAYMENT_SOURCE_ACCOUNT_PREFIX = "payment_source_account_"
     }
 }

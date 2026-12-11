@@ -9,6 +9,7 @@ import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.repository.AccountRepository
 import com.familyexpenses.app.data.repository.ExpenseRepository
 import com.familyexpenses.app.data.repository.TransferRepository
+import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.domain.usecase.ComputeNetDebtUseCase
 import com.familyexpenses.app.domain.usecase.ExecuteTransferUseCase
 import com.familyexpenses.app.feature.expense.NumericKeypadHandler
@@ -31,6 +32,7 @@ class TransferViewModel @Inject constructor(
     accountRepository: AccountRepository,
     expenseRepository: ExpenseRepository,
     transferRepository: TransferRepository,
+    userPreferencesRepository: UserPreferencesRepository,
     private val computeNetDebtUseCase: ComputeNetDebtUseCase,
     private val executeTransferUseCase: ExecuteTransferUseCase,
 ) : ViewModel() {
@@ -54,8 +56,9 @@ class TransferViewModel @Inject constructor(
         accountRepository.observeAccounts(),
         expenseRepository.observeTransactions(),
         transferRepository.observeTransfers(),
+        userPreferencesRepository.observePrivacyModeEnabled(),
         inputState,
-    ) { allAccounts, transactions, transfers, form ->
+    ) { allAccounts, transactions, transfers, privacyModeEnabled, form ->
         val accounts = allAccounts.filter { !it.isArchived }
         val personalAccount = accounts.firstOrNull { it.type == AccountType.PERSONAL }
         val familyAccount = accounts.firstOrNull { it.type == AccountType.FAMILY }
@@ -112,7 +115,10 @@ class TransferViewModel @Inject constructor(
             null -> null
             TransferType.REIMBURSEMENT -> when {
                 pendingDebtMinor == 0L -> "No hay deuda pendiente que devolver."
-                amountMinor > pendingDebtMinor -> "El importe supera la deuda pendiente (${formatCurrencyText(pendingDebtMinor)})."
+                amountMinor > pendingDebtMinor -> {
+                    val limitLabel = if (privacyModeEnabled) "•••• €" else formatCurrencyText(pendingDebtMinor)
+                    "El importe supera la deuda pendiente ($limitLabel)."
+                }
                 else -> null
             }
             TransferType.NORMAL -> null
@@ -153,6 +159,7 @@ class TransferViewModel @Inject constructor(
             validationMessage = validationMessage,
             errorMessage = form.errorMessage,
             isSaveEnabled = isSaveEnabled,
+            privacyModeEnabled = privacyModeEnabled,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -374,6 +381,7 @@ data class TransferUiState(
     val validationMessage: String? = null,
     val errorMessage: String? = null,
     val isSaveEnabled: Boolean = false,
+    val privacyModeEnabled: Boolean = false,
 )
 
 sealed interface TransferEvent {

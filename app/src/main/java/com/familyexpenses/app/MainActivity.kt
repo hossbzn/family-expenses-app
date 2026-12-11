@@ -1,5 +1,6 @@
 package com.familyexpenses.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -9,6 +10,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.familyexpenses.app.core.model.AppThemeMode
 import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.navigation.FamilyExpensesNavHost
@@ -22,6 +25,8 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
+    private var pendingShortcutRoute by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
@@ -34,6 +39,7 @@ class MainActivity : ComponentActivity() {
             ),
         )
         super.onCreate(savedInstanceState)
+        pendingShortcutRoute = resolveShortcutRoute(intent)
         setContent {
             val themeMode by userPreferencesRepository.observeThemeMode()
                 .collectAsState(initial = AppThemeMode.SYSTEM)
@@ -65,8 +71,28 @@ class MainActivity : ComponentActivity() {
             }
 
             FamilyExpensesTheme(darkTheme = isDarkTheme) {
-                FamilyExpensesNavHost()
+                FamilyExpensesNavHost(
+                    initialShortcutRoute = pendingShortcutRoute,
+                    onShortcutHandled = { pendingShortcutRoute = null },
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingShortcutRoute = resolveShortcutRoute(intent)
+    }
+
+    private fun resolveShortcutRoute(intent: Intent?): String? = when (intent?.action) {
+        ACTION_ADD_EXPENSE -> "add-expense"
+        ACTION_ADD_INCOME -> "add-income"
+        else -> null
+    }
+
+    companion object {
+        const val ACTION_ADD_EXPENSE = "com.familyexpenses.app.ACTION_ADD_EXPENSE"
+        const val ACTION_ADD_INCOME = "com.familyexpenses.app.ACTION_ADD_INCOME"
     }
 }

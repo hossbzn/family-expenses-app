@@ -69,6 +69,9 @@ fun FamilyExpensesNavHost() {
                 onSettingsClick = {
                     navController.navigate("settings")
                 },
+                onRecurringClick = {
+                    navController.navigate("recurrence")
+                },
                 onMovementClick = { kind, id ->
                     navController.navigate("movement-detail/${kind.name}/$id")
                 },

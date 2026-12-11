@@ -113,6 +113,12 @@
   - `ProcessRecurringRulesUseCase`: generación atómica e idempotente para modos `AUTOMATIC` y `PENDING`.
   - `ManagePendingOccurrencesUseCase`: confirmación individual/múltiple (con fecha/importe editable), posponer y omitir.
   - Pruebas unitarias (`ProcessRecurringRulesUseCaseTest`, `ManagePendingOccurrencesUseCaseTest`).
+
+## Sprint Bugs Batman QA (ESTADO: EN PROGRESO)
+- [ ] BATMAN-002: El detalle de "Saldo" puede mostrar operaciones ajenas al cálculo (transferencias, devoluciones, ajustes).
+- [ ] BATMAN-003: Inicio puede quedarse en el mes anterior al estar abierto.
+- [ ] BATMAN-005: Editar una regla oculta el formulario al intentar guardar en lugar de mantenerlo si hay error.
+- [ ] BATMAN-006: Guardar una regla pausada o archivada la reactiva silenciosamente.
 - [x] **REC-07 / REC-08 — Inicio, Worker y Copia Portable:**
   - Banner en `HomeScreen` cuando existen pendientes.
   - `GenerateRecurringTransactionsWorker` adaptado al nuevo procesador.

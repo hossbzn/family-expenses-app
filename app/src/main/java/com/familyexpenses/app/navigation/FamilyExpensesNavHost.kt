@@ -23,6 +23,8 @@ import com.familyexpenses.app.feature.history.MovementDetailRoute
 import com.familyexpenses.app.feature.history.MovementDetailViewModel
 import com.familyexpenses.app.feature.home.HomeRoute
 import com.familyexpenses.app.feature.income.AddIncomeRoute
+import com.familyexpenses.app.feature.recurrence.RecurrenceFormRoute
+import com.familyexpenses.app.feature.recurrence.RecurrenceFormViewModel
 import com.familyexpenses.app.feature.recurrence.RecurrenceRoute
 import com.familyexpenses.app.feature.settings.AccountsSettingsRoute
 import com.familyexpenses.app.feature.settings.DataSecurityRoute
@@ -260,6 +262,27 @@ fun FamilyExpensesNavHost() {
         composable("recurrence") {
             RecurrenceRoute(
                 onBack = { navController.popBackStack() },
+                onCreateRule = {
+                    navController.navigate("recurrence-form")
+                },
+                onEditRule = { ruleId ->
+                    navController.navigate("recurrence-form?${RecurrenceFormViewModel.RULE_ID_ARG}=$ruleId")
+                },
+            )
+        }
+        composable(
+            route = "recurrence-form?${RecurrenceFormViewModel.RULE_ID_ARG}={${RecurrenceFormViewModel.RULE_ID_ARG}}",
+            arguments = listOf(
+                navArgument(RecurrenceFormViewModel.RULE_ID_ARG) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) {
+            RecurrenceFormRoute(
+                onBack = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
             )
         }
         composable("settings") {

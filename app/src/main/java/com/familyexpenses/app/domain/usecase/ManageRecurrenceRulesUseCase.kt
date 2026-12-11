@@ -36,10 +36,21 @@ class ManageRecurrenceRulesUseCase @Inject constructor(
             ?: throw IllegalArgumentException("La regla recurrente a actualizar no existe.")
 
         val now = System.currentTimeMillis()
-        val nextOccurrence = recurrenceCalculator.calculateNextOccurrence(updatedRule, now, zoneId)
-            ?: (if (updatedRule.endAt != null && now > updatedRule.endAt) existing.nextOccurrenceAt else now)
+        val nextOccurrence = if (existing.status == RecurrenceRuleStatus.ACTIVE) {
+            if (updatedRule.startAt > now) {
+                recurrenceCalculator.calculateFirstOccurrence(updatedRule, zoneId)
+                    ?: existing.nextOccurrenceAt
+            } else {
+                recurrenceCalculator.calculateNextOccurrence(updatedRule, now, zoneId)
+                    ?: existing.nextOccurrenceAt
+            }
+        } else {
+            existing.nextOccurrenceAt
+        }
 
         val preparedRule = updatedRule.copy(
+            status = existing.status,
+            createdAt = existing.createdAt,
             nextOccurrenceAt = nextOccurrence,
         )
 

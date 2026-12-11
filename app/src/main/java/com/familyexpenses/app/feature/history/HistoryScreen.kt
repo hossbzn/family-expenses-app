@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -68,6 +69,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.familyexpenses.app.core.ui.CategoryAvatar
+import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
@@ -76,15 +79,7 @@ import com.familyexpenses.app.domain.usecase.MovementAccountFilter
 import com.familyexpenses.app.domain.usecase.MovementPeriodFilter
 import com.familyexpenses.app.domain.usecase.MovementTypeFilter
 import com.familyexpenses.app.feature.expense.resolveCategoryIcon
-import com.familyexpenses.app.ui.theme.ExpenseContainer
-import com.familyexpenses.app.ui.theme.IncomeContainer
-import com.familyexpenses.app.ui.theme.OffWhiteBackground
-import com.familyexpenses.app.ui.theme.OnExpenseContainer
-import com.familyexpenses.app.ui.theme.OnIncomeContainer
-import com.familyexpenses.app.ui.theme.OutlineBorder
-import com.familyexpenses.app.ui.theme.PetroleumBlueContainer
-import com.familyexpenses.app.ui.theme.PetroleumBluePrimary
-import com.familyexpenses.app.ui.theme.PureWhiteSurface
+import com.familyexpenses.app.ui.theme.FintechTheme
 
 @Composable
 fun HistoryRoute(
@@ -150,15 +145,17 @@ fun HistoryScreen(
     onResetFilters: () -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val colors = FintechTheme.colors
 
     Scaffold(
-        containerColor = OffWhiteBackground,
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = "Movimientos",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary,
                     )
                 },
                 navigationIcon = {
@@ -167,6 +164,7 @@ fun HistoryScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Volver",
+                                tint = colors.primary,
                             )
                         }
                     }
@@ -176,20 +174,21 @@ fun HistoryScreen(
                         Icon(
                             imageVector = if (uiState.isSearchExpanded) Icons.Default.Close else Icons.Default.Search,
                             contentDescription = "Buscar movimientos",
+                            tint = colors.primary,
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = OffWhiteBackground,
-                    titleContentColor = PetroleumBluePrimary,
+                    containerColor = colors.background,
+                    titleContentColor = colors.textPrimary,
                 ),
             )
         },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar(
-                    containerColor = PureWhiteSurface,
-                    tonalElevation = 4.dp,
+                    containerColor = colors.surface,
+                    tonalElevation = if (colors.isDark) 0.dp else 4.dp,
                 ) {
                     NavigationBarItem(
                         selected = false,
@@ -197,8 +196,8 @@ fun HistoryScreen(
                         icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
                         label = { Text("Inicio") },
                         colors = NavigationBarItemDefaults.colors(
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray,
+                            unselectedIconColor = colors.textSecondary,
+                            unselectedTextColor = colors.textSecondary,
                         ),
                     )
                     NavigationBarItem(
@@ -207,11 +206,11 @@ fun HistoryScreen(
                         icon = { Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = "Movimientos") },
                         label = { Text("Movimientos") },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = PureWhiteSurface,
-                            selectedTextColor = PetroleumBluePrimary,
-                            indicatorColor = PetroleumBluePrimary,
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray,
+                            selectedIconColor = colors.onPrimary,
+                            selectedTextColor = colors.primary,
+                            indicatorColor = colors.primary,
+                            unselectedIconColor = colors.textSecondary,
+                            unselectedTextColor = colors.textSecondary,
                         ),
                     )
                     NavigationBarItem(
@@ -220,8 +219,8 @@ fun HistoryScreen(
                         icon = { Icon(Icons.Default.BarChart, contentDescription = "Análisis") },
                         label = { Text("Análisis") },
                         colors = NavigationBarItemDefaults.colors(
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray,
+                            unselectedIconColor = colors.textSecondary,
+                            unselectedTextColor = colors.textSecondary,
                         ),
                     )
                 }
@@ -282,9 +281,9 @@ fun HistoryScreen(
                 onOpenCategorySheet = onOpenCategorySheet,
             )
 
-            HorizontalDivider(color = Color(0xFFEEEEEE))
+            HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
-            // Lista compacta de dos líneas agrupada por día descendente (SIN resumen mensual)
+            // Lista compacta de dos líneas agrupada por día descendente en tarjetas Fintech
             if (uiState.dayGroups.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -299,10 +298,10 @@ fun HistoryScreen(
                         Text(
                             text = "No hay movimientos en este periodo",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = Color.DarkGray,
+                            color = colors.textSecondary,
                         )
                         TextButton(onClick = onResetFilters) {
-                            Text("Restablecer filtros")
+                            Text("Restablecer filtros", color = colors.primary)
                         }
                     }
                 }
@@ -310,33 +309,39 @@ fun HistoryScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    uiState.dayGroups.forEach { group ->
-                        item(key = "header_${group.date}") {
+                    items(
+                        items = uiState.dayGroups,
+                        key = { "group_${it.date}" },
+                    ) { group ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 text = group.headerLabel,
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.Gray,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(horizontal = 4.dp),
                             )
-                        }
-
-                        items(
-                            items = group.rows,
-                            key = { "${it.kind.name}_${it.id}" },
-                        ) { row ->
-                            CompactMovementRow(
-                                row = row,
-                                privacyModeEnabled = uiState.privacyModeEnabled,
-                                onClick = { onMovementClick(row.kind, row.id) },
-                            )
-                            HorizontalDivider(
-                                color = OutlineBorder,
-                                modifier = Modifier.padding(start = 60.dp, end = 16.dp),
-                            )
+                            FintechCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = 20.dp,
+                            ) {
+                                group.rows.forEachIndexed { idx, row ->
+                                    CompactMovementRow(
+                                        row = row,
+                                        privacyModeEnabled = uiState.privacyModeEnabled,
+                                        onClick = { onMovementClick(row.kind, row.id) },
+                                    )
+                                    if (idx < group.rows.size - 1) {
+                                        HorizontalDivider(
+                                            color = colors.divider,
+                                            thickness = 0.5.dp,
+                                            modifier = Modifier.padding(start = 68.dp, end = 16.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -432,12 +437,13 @@ private fun AccountSegmentChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val colors = FintechTheme.colors
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) PetroleumBluePrimary else PureWhiteSurface,
-        border = BorderStroke(1.dp, if (isSelected) PetroleumBluePrimary else OutlineBorder),
+        shape = CircleShape,
+        color = if (isSelected) colors.primary else colors.surface,
+        border = if (isSelected) null else BorderStroke(1.dp, colors.outline),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -445,7 +451,7 @@ private fun AccountSegmentChip(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 ),
-                color = if (isSelected) Color.White else PetroleumBluePrimary,
+                color = if (isSelected) colors.onPrimary else colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -520,6 +526,7 @@ private fun PeriodFilterSection(
                 Spacer(modifier = Modifier.size(48.dp))
             }
 
+            val colors = FintechTheme.colors
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -527,13 +534,13 @@ private fun PeriodFilterSection(
                 Icon(
                     imageVector = Icons.Default.CalendarMonth,
                     contentDescription = null,
-                    tint = Color.DarkGray,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
                     text = periodLabel,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.Black,
+                    color = colors.textPrimary,
                 )
             }
 
@@ -558,13 +565,23 @@ private fun PeriodChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val colors = FintechTheme.colors
     FilterChip(
         selected = selected,
         onClick = onClick,
+        shape = CircleShape,
         label = { Text(label) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = PetroleumBluePrimary,
-            selectedLabelColor = Color.White,
+            selectedContainerColor = colors.primary,
+            selectedLabelColor = colors.onPrimary,
+            containerColor = colors.surface,
+            labelColor = colors.textPrimary,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = colors.outline,
+            selectedBorderColor = colors.primary,
         ),
     )
 }
@@ -576,6 +593,7 @@ private fun SecondaryFiltersRow(
     onTypeSelected: (MovementTypeFilter) -> Unit,
     onOpenCategorySheet: () -> Unit,
 ) {
+    val colors = FintechTheme.colors
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -584,6 +602,7 @@ private fun SecondaryFiltersRow(
             FilterChip(
                 selected = selectedCategoryName != null,
                 onClick = onOpenCategorySheet,
+                shape = CircleShape,
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.FilterList,
@@ -595,9 +614,18 @@ private fun SecondaryFiltersRow(
                     Text(selectedCategoryName ?: "Categoría")
                 },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = PetroleumBluePrimary,
-                    selectedLabelColor = Color.White,
-                    selectedLeadingIconColor = Color.White,
+                    selectedContainerColor = colors.primary,
+                    selectedLabelColor = colors.onPrimary,
+                    selectedLeadingIconColor = colors.onPrimary,
+                    containerColor = colors.surface,
+                    labelColor = colors.textPrimary,
+                    iconColor = colors.textSecondary,
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = selectedCategoryName != null,
+                    borderColor = colors.outline,
+                    selectedBorderColor = colors.primary,
                 ),
             )
         }
@@ -611,22 +639,31 @@ private fun SecondaryFiltersRow(
         )
         items(typeItems) { (typeFilter, label) ->
             val selectedContainer = when (typeFilter) {
-                MovementTypeFilter.INCOMES -> IncomeContainer
-                MovementTypeFilter.EXPENSES -> ExpenseContainer
-                else -> PetroleumBluePrimary
+                MovementTypeFilter.INCOMES -> colors.incomeContainer
+                MovementTypeFilter.EXPENSES -> colors.expenseContainer
+                else -> colors.primary
             }
             val selectedLabel = when (typeFilter) {
-                MovementTypeFilter.INCOMES -> OnIncomeContainer
-                MovementTypeFilter.EXPENSES -> OnExpenseContainer
-                else -> Color.White
+                MovementTypeFilter.INCOMES -> colors.onIncomeContainer
+                MovementTypeFilter.EXPENSES -> colors.onExpenseContainer
+                else -> colors.onPrimary
             }
             FilterChip(
                 selected = selectedType == typeFilter,
                 onClick = { onTypeSelected(typeFilter) },
+                shape = CircleShape,
                 label = { Text(label) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = selectedContainer,
                     selectedLabelColor = selectedLabel,
+                    containerColor = colors.surface,
+                    labelColor = colors.textPrimary,
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = selectedType == typeFilter,
+                    borderColor = colors.outline,
+                    selectedBorderColor = selectedContainer,
                 ),
             )
         }
@@ -644,6 +681,7 @@ private fun CompactMovementRow(
     privacyModeEnabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val colors = FintechTheme.colors
     Surface(
         onClick = onClick,
         modifier = Modifier
@@ -654,43 +692,35 @@ private fun CompactMovementRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val iconContainerColor = when (row.kind) {
-                MovementKind.INCOME -> IncomeContainer
-                MovementKind.EXPENSE -> ExpenseContainer
-                MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> PetroleumBlueContainer
+                MovementKind.INCOME -> colors.incomeContainer
+                MovementKind.EXPENSE -> colors.expenseContainer
+                MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> colors.primaryContainer
             }
             val iconTint = when (row.kind) {
-                MovementKind.INCOME -> OnIncomeContainer
-                MovementKind.EXPENSE -> OnExpenseContainer
-                MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> PetroleumBluePrimary
+                MovementKind.INCOME -> colors.onIncomeContainer
+                MovementKind.EXPENSE -> colors.onExpenseContainer
+                MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> colors.primary
             }
             val amountColor = when (row.kind) {
-                MovementKind.INCOME -> OnIncomeContainer
-                MovementKind.EXPENSE -> OnExpenseContainer
-                MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> PetroleumBluePrimary
+                MovementKind.INCOME -> colors.onIncomeContainer
+                MovementKind.EXPENSE -> colors.onExpenseContainer
+                MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> colors.textPrimary
             }
 
-            Surface(
-                modifier = Modifier.size(36.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = iconContainerColor,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    val icon = when (row.kind) {
-                        MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> Icons.Default.SwapHoriz
-                        MovementKind.EXPENSE, MovementKind.INCOME -> resolveCategoryIcon(row.categoryIcon ?: "")
-                    }
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+            val icon = when (row.kind) {
+                MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> Icons.Default.SwapHoriz
+                MovementKind.EXPENSE, MovementKind.INCOME -> resolveCategoryIcon(row.categoryIcon ?: "")
             }
+
+            CategoryAvatar(
+                icon = icon,
+                containerColor = iconContainerColor,
+                contentColor = iconTint,
+            )
 
             Spacer(modifier = Modifier.width(12.dp))
 
@@ -706,7 +736,7 @@ private fun CompactMovementRow(
                     Text(
                         text = row.line1Title,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = PetroleumBluePrimary,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -726,7 +756,7 @@ private fun CompactMovementRow(
                 Text(
                     text = row.line2Subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -741,6 +771,7 @@ private fun CategoryFilterSheetContent(
     selectedCategoryId: String?,
     onCategorySelected: (String?) -> Unit,
 ) {
+    val colors = FintechTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -750,21 +781,22 @@ private fun CategoryFilterSheetContent(
         Text(
             text = "Filtrar por categoría",
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = colors.textPrimary,
             modifier = Modifier.padding(bottom = 4.dp),
         )
 
         Card(
             onClick = { onCategorySelected(null) },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(
-                containerColor = if (selectedCategoryId == null) Color.Black else Color(0xFFF7F7F7),
+                containerColor = if (selectedCategoryId == null) colors.primary else colors.surfaceElevated,
             ),
         ) {
             Text(
                 text = "Todas las categorías",
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (selectedCategoryId == null) Color.White else Color.Black,
+                color = if (selectedCategoryId == null) colors.onPrimary else colors.textPrimary,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             )
         }
@@ -780,9 +812,9 @@ private fun CategoryFilterSheetContent(
                 Card(
                     onClick = { onCategorySelected(category.id) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) Color.Black else Color(0xFFF9F9F9),
+                        containerColor = if (isSelected) colors.primary else colors.surfaceElevated,
                     ),
                 ) {
                     Row(
@@ -795,13 +827,13 @@ private fun CategoryFilterSheetContent(
                         Icon(
                             imageVector = resolveCategoryIcon(category.icon),
                             contentDescription = category.name,
-                            tint = if (isSelected) Color.White else Color.Black,
+                            tint = if (isSelected) colors.onPrimary else colors.textPrimary,
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
                             text = category.name,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = if (isSelected) Color.White else Color.Black,
+                            color = if (isSelected) colors.onPrimary else colors.textPrimary,
                         )
                     }
                 }

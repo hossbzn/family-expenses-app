@@ -28,6 +28,16 @@ class ThemeTokensTest {
         assertTrue(contrastRatio(PetroleumBluePrimary, PureWhiteSurface) >= 4.5f)
     }
 
+    @Test
+    fun `oled dark semantic and text pairs meet WCAG AA contrast ratio`() {
+        assertTrue(contrastRatio(OledTextPrimary, OledBackground) >= 4.5f)
+        assertTrue(contrastRatio(OledTextPrimary, OledSurface) >= 4.5f)
+        assertTrue(contrastRatio(OledAccentPrimary, OledBackground) >= 4.5f)
+        assertTrue(contrastRatio(OledAccentPrimary, OledSurface) >= 4.5f)
+        assertTrue(contrastRatio(OledOnIncomeContainer, OledIncomeContainer) >= 4.5f)
+        assertTrue(contrastRatio(OledOnExpenseContainer, OledExpenseContainer) >= 4.5f)
+    }
+
     private fun contrastRatio(foreground: Color, background: Color): Float {
         val l1 = foreground.luminance()
         val l2 = background.luminance()

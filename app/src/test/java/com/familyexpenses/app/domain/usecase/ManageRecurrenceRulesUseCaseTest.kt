@@ -114,6 +114,58 @@ class ManageRecurrenceRulesUseCaseTest {
         assertEquals(RecurrenceRuleStatus.ACTIVE, restored?.status)
         assertEquals(newStartMillis, restored?.startAt)
     }
+
+    @Test
+    fun testUpdateRulePreservesStatusAndCreatedAtForAllStates() = runTest {
+        val startMillis = LocalDate.of(2026, 11, 1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val originalCreatedAt = 1_700_000_000_000L
+
+        val statuses = listOf(
+            RecurrenceRuleStatus.ACTIVE,
+            RecurrenceRuleStatus.PAUSED,
+            RecurrenceRuleStatus.ARCHIVED,
+            RecurrenceRuleStatus.COMPLETED,
+        )
+
+        statuses.forEachIndexed { idx, status ->
+            val id = "rule-$idx"
+            val existing = RecurrenceRuleEntity(
+                id = id,
+                type = TransactionType.EXPENSE,
+                payingAccountId = "p",
+                responsibleAccountId = "r",
+                categoryId = "c",
+                amountMinor = 5000L,
+                note = "Original",
+                frequency = RecurrenceFrequency.MONTHLY,
+                dayOfMonth = 1,
+                mode = RecurrenceExecutionMode.AUTOMATIC,
+                status = status,
+                startAt = startMillis,
+                nextOccurrenceAt = startMillis,
+                createdAt = originalCreatedAt,
+            )
+            dao.upsert(existing)
+
+            val edited = existing.copy(
+                amountMinor = 7500L,
+                note = "Editada",
+                status = RecurrenceRuleStatus.ACTIVE,
+                createdAt = originalCreatedAt + 999_999L,
+            )
+            useCase.updateRule(edited, zoneId)
+
+            val saved = dao.getRuleById(id)!!
+            assertEquals(id, saved.id)
+            assertEquals(status, saved.status)
+            assertEquals(originalCreatedAt, saved.createdAt)
+            assertEquals(7500L, saved.amountMinor)
+            assertEquals("Editada", saved.note)
+        }
+
+        val activeIds = dao.getActiveRules().map { it.id }
+        assertEquals(listOf("rule-0"), activeIds)
+    }
 }
 
 private class FakeRecurrenceRuleDao : RecurrenceRuleDao {

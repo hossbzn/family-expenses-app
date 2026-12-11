@@ -74,6 +74,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.familyexpenses.app.core.ui.CategoryAvatar
+import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.domain.usecase.AnalysisCategorySlice
@@ -82,30 +84,30 @@ import com.familyexpenses.app.domain.usecase.AnalysisSeriesType
 import com.familyexpenses.app.domain.usecase.MovementAccountFilter
 import com.familyexpenses.app.domain.usecase.MovementPeriodFilter
 import com.familyexpenses.app.feature.expense.resolveCategoryIcon
-import com.familyexpenses.app.ui.theme.ExpenseBorder
-import com.familyexpenses.app.ui.theme.ExpenseContainer
-import com.familyexpenses.app.ui.theme.IncomeBorder
-import com.familyexpenses.app.ui.theme.IncomeContainer
-import com.familyexpenses.app.ui.theme.OffWhiteBackground
-import com.familyexpenses.app.ui.theme.OnExpenseContainer
-import com.familyexpenses.app.ui.theme.OnIncomeContainer
-import com.familyexpenses.app.ui.theme.OutlineBorder
-import com.familyexpenses.app.ui.theme.PetroleumBlueContainer
-import com.familyexpenses.app.ui.theme.PetroleumBluePrimary
-import com.familyexpenses.app.ui.theme.PureWhiteSurface
+import com.familyexpenses.app.ui.theme.FintechTheme
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 import kotlin.math.abs
 
-private val MonochromeShades = listOf(
-    Color(0xFF111111),
-    Color(0xFF3A3A3A),
-    Color(0xFF616161),
-    Color(0xFF888888),
-    Color(0xFFA8A8A8),
-    Color(0xFFC4C4C4),
-    Color(0xFFDDDDDD),
+private val LightDonutShades = listOf(
+    Color(0xFF1A3644),
+    Color(0xFF2D5569),
+    Color(0xFF47748B),
+    Color(0xFF6994AA),
+    Color(0xFF8FB4C7),
+    Color(0xFFB5D0DE),
+    Color(0xFFD5E5ED),
+)
+
+private val DarkDonutShades = listOf(
+    Color(0xFF56B4D3),
+    Color(0xFF74C6E0),
+    Color(0xFF93D6EB),
+    Color(0xFF3A8CA8),
+    Color(0xFF2C6B82),
+    Color(0xFF205063),
+    Color(0xFF173A49),
 )
 
 @Composable
@@ -163,26 +165,28 @@ fun AnalysisScreen(
     onCategoryClick: (String) -> Unit,
     onBucketClick: (AnalysisEvolutionBucket) -> Unit,
 ) {
+    val colors = FintechTheme.colors
     Scaffold(
-        containerColor = OffWhiteBackground,
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = "Análisis",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary,
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = OffWhiteBackground,
-                    titleContentColor = PetroleumBluePrimary,
+                    containerColor = colors.background,
+                    titleContentColor = colors.textPrimary,
                 ),
             )
         },
         bottomBar = {
             NavigationBar(
-                containerColor = PureWhiteSurface,
-                tonalElevation = 4.dp,
+                containerColor = colors.surface,
+                tonalElevation = if (colors.isDark) 0.dp else 4.dp,
             ) {
                 NavigationBarItem(
                     selected = false,
@@ -190,8 +194,8 @@ fun AnalysisScreen(
                     icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
                     label = { Text("Inicio") },
                     colors = NavigationBarItemDefaults.colors(
-                        unselectedIconColor = Color.Gray,
-                        unselectedTextColor = Color.Gray,
+                        unselectedIconColor = colors.textSecondary,
+                        unselectedTextColor = colors.textSecondary,
                     ),
                 )
                 NavigationBarItem(
@@ -200,8 +204,8 @@ fun AnalysisScreen(
                     icon = { Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = "Movimientos") },
                     label = { Text("Movimientos") },
                     colors = NavigationBarItemDefaults.colors(
-                        unselectedIconColor = Color.Gray,
-                        unselectedTextColor = Color.Gray,
+                        unselectedIconColor = colors.textSecondary,
+                        unselectedTextColor = colors.textSecondary,
                     ),
                 )
                 NavigationBarItem(
@@ -210,11 +214,11 @@ fun AnalysisScreen(
                     icon = { Icon(Icons.Default.BarChart, contentDescription = "Análisis") },
                     label = { Text("Análisis") },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = PureWhiteSurface,
-                        selectedTextColor = PetroleumBluePrimary,
-                        indicatorColor = PetroleumBluePrimary,
-                        unselectedIconColor = Color.Gray,
-                        unselectedTextColor = Color.Gray,
+                        selectedIconColor = colors.onPrimary,
+                        selectedTextColor = colors.primary,
+                        indicatorColor = colors.primary,
+                        unselectedIconColor = colors.textSecondary,
+                        unselectedTextColor = colors.textSecondary,
                     ),
                 )
             }
@@ -256,12 +260,12 @@ fun AnalysisScreen(
             val selectedTabIndex = if (uiState.selectedTab == AnalysisTab.CATEGORIES) 0 else 1
             TabRow(
                 selectedTabIndex = selectedTabIndex,
-                containerColor = PureWhiteSurface,
-                contentColor = PetroleumBluePrimary,
+                containerColor = colors.surface,
+                contentColor = colors.primary,
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        color = PetroleumBluePrimary,
+                        color = colors.primary,
                     )
                 },
             ) {
@@ -272,6 +276,7 @@ fun AnalysisScreen(
                         Text(
                             text = "Categorías",
                             fontWeight = if (uiState.selectedTab == AnalysisTab.CATEGORIES) FontWeight.Bold else FontWeight.Medium,
+                            color = if (uiState.selectedTab == AnalysisTab.CATEGORIES) colors.primary else colors.textSecondary,
                         )
                     },
                 )
@@ -282,6 +287,7 @@ fun AnalysisScreen(
                         Text(
                             text = "Evolución",
                             fontWeight = if (uiState.selectedTab == AnalysisTab.EVOLUTION) FontWeight.Bold else FontWeight.Medium,
+                            color = if (uiState.selectedTab == AnalysisTab.EVOLUTION) colors.primary else colors.textSecondary,
                         )
                     },
                 )
@@ -370,6 +376,7 @@ private fun SeriesTypeSelector(
     onSeriesSelected: (AnalysisSeriesType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = FintechTheme.colors
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -378,9 +385,9 @@ private fun SeriesTypeSelector(
             label = "Saldo",
             icon = null,
             isSelected = selectedSeries == AnalysisSeriesType.BALANCE,
-            selectedContainerColor = PetroleumBlueContainer,
-            selectedContentColor = PetroleumBluePrimary,
-            selectedBorderColor = PetroleumBluePrimary,
+            selectedContainerColor = colors.primaryContainer,
+            selectedContentColor = colors.onPrimaryContainer,
+            selectedBorderColor = colors.primary,
             modifier = Modifier.weight(1f),
             onClick = { onSeriesSelected(AnalysisSeriesType.BALANCE) },
         )
@@ -388,9 +395,9 @@ private fun SeriesTypeSelector(
             label = "Ingresos",
             icon = Icons.Default.Add,
             isSelected = selectedSeries == AnalysisSeriesType.INCOMES,
-            selectedContainerColor = IncomeContainer,
-            selectedContentColor = OnIncomeContainer,
-            selectedBorderColor = IncomeBorder,
+            selectedContainerColor = colors.incomeContainer,
+            selectedContentColor = colors.onIncomeContainer,
+            selectedBorderColor = colors.incomeBorder,
             modifier = Modifier.weight(1f),
             onClick = { onSeriesSelected(AnalysisSeriesType.INCOMES) },
         )
@@ -398,9 +405,9 @@ private fun SeriesTypeSelector(
             label = "Gastos",
             icon = Icons.Default.Remove,
             isSelected = selectedSeries == AnalysisSeriesType.EXPENSES,
-            selectedContainerColor = ExpenseContainer,
-            selectedContentColor = OnExpenseContainer,
-            selectedBorderColor = ExpenseBorder,
+            selectedContainerColor = colors.expenseContainer,
+            selectedContentColor = colors.onExpenseContainer,
+            selectedBorderColor = colors.expenseBorder,
             modifier = Modifier.weight(1f),
             onClick = { onSeriesSelected(AnalysisSeriesType.EXPENSES) },
         )
@@ -418,13 +425,14 @@ private fun SemanticSeriesChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val contentColor = if (isSelected) selectedContentColor else PetroleumBluePrimary
+    val colors = FintechTheme.colors
+    val contentColor = if (isSelected) selectedContentColor else colors.textPrimary
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) selectedContainerColor else PureWhiteSurface,
-        border = BorderStroke(1.dp, if (isSelected) selectedBorderColor else OutlineBorder),
+        shape = CircleShape,
+        color = if (isSelected) selectedContainerColor else colors.surface,
+        border = BorderStroke(1.dp, if (isSelected) selectedBorderColor else colors.outline),
     ) {
         Row(
             modifier = Modifier
@@ -463,12 +471,13 @@ private fun AnalysisSegmentChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val colors = FintechTheme.colors
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) PetroleumBluePrimary else PureWhiteSurface,
-        border = BorderStroke(1.dp, if (isSelected) PetroleumBluePrimary else OutlineBorder),
+        shape = CircleShape,
+        color = if (isSelected) colors.primary else colors.surface,
+        border = if (isSelected) null else BorderStroke(1.dp, colors.outline),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -476,7 +485,7 @@ private fun AnalysisSegmentChip(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 ),
-                color = if (isSelected) Color.White else PetroleumBluePrimary,
+                color = if (isSelected) colors.onPrimary else colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -551,6 +560,7 @@ private fun AnalysisPeriodSection(
                 Spacer(modifier = Modifier.size(48.dp))
             }
 
+            val colors = FintechTheme.colors
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -558,13 +568,13 @@ private fun AnalysisPeriodSection(
                 Icon(
                     imageVector = Icons.Default.CalendarMonth,
                     contentDescription = null,
-                    tint = Color.DarkGray,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
                     text = periodLabel,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.Black,
+                    color = colors.textPrimary,
                 )
             }
 
@@ -589,13 +599,23 @@ private fun AnalysisPeriodChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val colors = FintechTheme.colors
     FilterChip(
         selected = selected,
         onClick = onClick,
+        shape = CircleShape,
         label = { Text(label) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = PetroleumBluePrimary,
-            selectedLabelColor = Color.White,
+            selectedContainerColor = colors.primary,
+            selectedLabelColor = colors.onPrimary,
+            containerColor = colors.surface,
+            labelColor = colors.textPrimary,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = colors.outline,
+            selectedBorderColor = colors.primary,
         ),
     )
 }
@@ -605,6 +625,8 @@ private fun CategoriesAnalysisContent(
     uiState: AnalysisUiState,
     onCategoryClick: (String) -> Unit,
 ) {
+    val colors = FintechTheme.colors
+    val shades = if (colors.isDark) DarkDonutShades else LightDonutShades
     val seriesLabel = when (uiState.seriesType) {
         AnalysisSeriesType.BALANCE -> "Saldo periodo"
         AnalysisSeriesType.INCOMES -> "Total ingresos"
@@ -625,7 +647,7 @@ private fun CategoriesAnalysisContent(
                     AnalysisSeriesType.EXPENSES -> "No hay gastos en este periodo."
                 },
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.Gray,
+                color = colors.textSecondary,
                 textAlign = TextAlign.Center,
             )
         }
@@ -638,11 +660,9 @@ private fun CategoriesAnalysisContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Card(
+            FintechCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F7F7)),
-                border = BorderStroke(1.dp, Color(0xFFE5E5E5)),
+                cornerRadius = 22.dp,
             ) {
                 Column(
                     modifier = Modifier
@@ -661,7 +681,7 @@ private fun CategoriesAnalysisContent(
                     Text(
                         text = "${uiState.transactionCount} movimientos · Pulsa una categoría para ver su detalle",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = colors.textSecondary,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -678,14 +698,14 @@ private fun CategoriesAnalysisContent(
                         title = "Ingresos",
                         amountMinor = uiState.totalIncomesMinor,
                         privacyModeEnabled = uiState.privacyModeEnabled,
-                        amountColor = OnIncomeContainer,
+                        amountColor = colors.onIncomeContainer,
                         modifier = Modifier.weight(1f),
                     )
                     SummaryMiniCard(
                         title = "Gastos",
                         amountMinor = uiState.totalExpensesMinor,
                         privacyModeEnabled = uiState.privacyModeEnabled,
-                        amountColor = OnExpenseContainer,
+                        amountColor = colors.onExpenseContainer,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -696,7 +716,7 @@ private fun CategoriesAnalysisContent(
             items = uiState.categorySlices,
             key = { _, slice -> slice.categoryId },
         ) { index, slice ->
-            val shade = MonochromeShades[index % MonochromeShades.size]
+            val shade = shades[index % shades.size]
             CategoryRankingRow(
                 slice = slice,
                 shade = shade,
@@ -716,12 +736,14 @@ private fun MonochromeDonutChart(
     seriesLabel: String,
     privacyModeEnabled: Boolean,
 ) {
+    val colors = FintechTheme.colors
+    val shades = if (colors.isDark) DarkDonutShades else LightDonutShades
     val grossMagnitude = slices.sumOf { abs(it.amountMinor) }
     val totalColor = when {
-        privacyModeEnabled -> PetroleumBluePrimary
-        seriesType == AnalysisSeriesType.BALANCE && totalMinor > 0L -> OnIncomeContainer
-        seriesType == AnalysisSeriesType.BALANCE && totalMinor < 0L -> OnExpenseContainer
-        else -> PetroleumBluePrimary
+        privacyModeEnabled -> colors.textPrimary
+        seriesType == AnalysisSeriesType.BALANCE && totalMinor > 0L -> colors.onIncomeContainer
+        seriesType == AnalysisSeriesType.BALANCE && totalMinor < 0L -> colors.onExpenseContainer
+        else -> colors.textPrimary
     }
 
     Box(
@@ -739,7 +761,7 @@ private fun MonochromeDonutChart(
 
             if (grossMagnitude <= 0L) {
                 drawArc(
-                    color = Color(0xFFE0E0E0),
+                    color = colors.outline,
                     startAngle = 0f,
                     sweepAngle = 360f,
                     useCenter = false,
@@ -753,7 +775,7 @@ private fun MonochromeDonutChart(
                 slices.forEachIndexed { index, slice ->
                     val rawSweep = (abs(slice.amountMinor).toFloat() / grossMagnitude.toFloat()) * 360f
                     val sweep = (rawSweep - gapDegrees).coerceAtLeast(1f)
-                    val color = MonochromeShades[index % MonochromeShades.size]
+                    val color = shades[index % shades.size]
                     drawArc(
                         color = color,
                         startAngle = startAngle,
@@ -775,12 +797,13 @@ private fun MonochromeDonutChart(
             Text(
                 text = seriesLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.Gray,
+                color = colors.textSecondary,
             )
             MoneyText(
                 amountMinor = totalMinor,
                 isPrivacyModeEnabled = privacyModeEnabled,
                 showPlusSign = false,
+                scaleCents = true,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = totalColor,
             )
@@ -796,25 +819,24 @@ private fun CategoryRankingRow(
     privacyModeEnabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val colors = FintechTheme.colors
     val amountColor = when {
-        privacyModeEnabled -> PetroleumBluePrimary
-        seriesType == AnalysisSeriesType.BALANCE && slice.amountMinor > 0L -> OnIncomeContainer
-        seriesType == AnalysisSeriesType.BALANCE && slice.amountMinor < 0L -> OnExpenseContainer
-        else -> PetroleumBluePrimary
+        privacyModeEnabled -> colors.textPrimary
+        seriesType == AnalysisSeriesType.BALANCE && slice.amountMinor > 0L -> colors.onIncomeContainer
+        seriesType == AnalysisSeriesType.BALANCE && slice.amountMinor < 0L -> colors.onExpenseContainer
+        else -> colors.textPrimary
     }
-    Card(
+    FintechCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhiteSurface),
-        border = BorderStroke(1.dp, OutlineBorder),
+        cornerRadius = 20.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -828,25 +850,26 @@ private fun CategoryRankingRow(
                         .background(shade),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Icon(
-                    imageVector = resolveCategoryIcon(slice.categoryIcon),
-                    contentDescription = null,
-                    tint = PetroleumBluePrimary,
-                    modifier = Modifier.size(20.dp),
+                CategoryAvatar(
+                    icon = resolveCategoryIcon(slice.categoryIcon),
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.primary,
+                    size = 36.dp,
+                    iconSize = 18.dp,
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = slice.categoryName,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = PetroleumBluePrimary,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = "${slice.transactionCount} movimientos",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = colors.textSecondary,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -860,7 +883,7 @@ private fun CategoryRankingRow(
                     Text(
                         text = String.format(Locale("es", "ES"), "%.1f %%", slice.percentage),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = colors.textSecondary,
                     )
                 }
             }
@@ -870,15 +893,15 @@ private fun CategoryRankingRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(Color(0xFFF0F0F0)),
+                    .clip(CircleShape)
+                    .background(colors.surfaceElevated),
             ) {
                 val fraction = (slice.percentage / 100f).coerceIn(0.02f, 1f)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(3.dp))
+                        .clip(CircleShape)
                         .background(shade),
                 )
             }
@@ -891,6 +914,7 @@ private fun EvolutionAnalysisContent(
     uiState: AnalysisUiState,
     onBucketClick: (AnalysisEvolutionBucket) -> Unit,
 ) {
+    val colors = FintechTheme.colors
     val maxMinor = uiState.evolutionBuckets
         .mapNotNull { it.amountMinor?.let(::abs) }
         .maxOrNull()
@@ -934,11 +958,9 @@ private fun EvolutionAnalysisContent(
         }
 
         item {
-            Card(
+            FintechCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F7F7)),
-                border = BorderStroke(1.dp, Color(0xFFE5E5E5)),
+                cornerRadius = 22.dp,
             ) {
                 Column(
                     modifier = Modifier
@@ -949,7 +971,7 @@ private fun EvolutionAnalysisContent(
                     Text(
                         text = "$seriesLabel por tramo · Pulsa una barra para ver movimientos",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = colors.textSecondary,
                     )
 
                     EvolutionBarChart(
@@ -971,7 +993,7 @@ private fun EvolutionAnalysisContent(
                 Text(
                     text = "Desglose por periodo",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.Black,
+                    color = colors.textPrimary,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
@@ -980,19 +1002,17 @@ private fun EvolutionAnalysisContent(
                 items = elapsedBucketsWithDataOrPast,
                 key = { "${it.startDate}_${it.endDate}" },
             ) { bucket ->
-                Surface(
+                FintechCard(
                     onClick = { onBucketClick(bucket) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFEEEEEE)),
+                        .heightIn(min = 56.dp),
+                    cornerRadius = 18.dp,
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1000,19 +1020,19 @@ private fun EvolutionAnalysisContent(
                             Text(
                                 text = bucket.fullLabel,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.Black,
+                                color = colors.textPrimary,
                             )
                             Text(
                                 text = "${bucket.transactionCount} movimientos",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray,
+                                color = colors.textSecondary,
                             )
                         }
                         MoneyText(
                             amountMinor = bucket.amountMinor ?: 0L,
                             isPrivacyModeEnabled = uiState.privacyModeEnabled,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PetroleumBluePrimary,
+                            color = colors.primary,
                         )
                     }
                 }
@@ -1027,13 +1047,12 @@ private fun SummaryMiniCard(
     amountMinor: Long,
     privacyModeEnabled: Boolean,
     modifier: Modifier = Modifier,
-    amountColor: Color = PetroleumBluePrimary,
+    amountColor: Color = FintechTheme.colors.textPrimary,
 ) {
-    Card(
+    val colors = FintechTheme.colors
+    FintechCard(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhiteSurface),
-        border = BorderStroke(1.dp, OutlineBorder),
+        cornerRadius = 20.dp,
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -1042,14 +1061,15 @@ private fun SummaryMiniCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.Gray,
+                color = colors.textSecondary,
             )
             MoneyText(
                 amountMinor = amountMinor,
                 isPrivacyModeEnabled = privacyModeEnabled,
                 showPlusSign = false,
+                scaleCents = true,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (privacyModeEnabled) PetroleumBluePrimary else amountColor,
+                color = if (privacyModeEnabled) colors.textPrimary else amountColor,
             )
         }
     }
@@ -1143,23 +1163,24 @@ private fun EvolutionBarColumn(
                 } else {
                     (magnitude.toFloat() / maxMinor.toFloat()).coerceIn(0.04f, 1f)
                 }
+                val colors = FintechTheme.colors
                 val barColor = when {
-                    amountMinor == 0L -> Color(0xFFD0D0D0)
-                    seriesType == AnalysisSeriesType.BALANCE && amountMinor > 0L -> OnIncomeContainer
-                    seriesType == AnalysisSeriesType.BALANCE && amountMinor < 0L -> OnExpenseContainer
-                    else -> PetroleumBluePrimary
+                    amountMinor == 0L -> colors.outline
+                    seriesType == AnalysisSeriesType.BALANCE && amountMinor > 0L -> colors.onIncomeContainer
+                    seriesType == AnalysisSeriesType.BALANCE && amountMinor < 0L -> colors.onExpenseContainer
+                    else -> colors.primary
                 }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.72f)
                         .fillMaxHeight(fraction)
-                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                         .background(barColor),
                 )
             } else {
                 // Periodo futuro: sin barra (vacío, sin ceros ficticios)
                 HorizontalDivider(
-                    color = Color(0xFFEAEAEA),
+                    color = FintechTheme.colors.divider,
                     modifier = Modifier.fillMaxWidth(0.5f),
                 )
             }
@@ -1170,7 +1191,7 @@ private fun EvolutionBarColumn(
         Text(
             text = bucket.label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (bucket.isFuture) Color(0xFFBDBDBD) else Color.DarkGray,
+            color = if (bucket.isFuture) FintechTheme.colors.outline else FintechTheme.colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Clip,
             textAlign = TextAlign.Center,

@@ -2,12 +2,14 @@ package com.familyexpenses.app.data.repository
 
 import android.content.Context
 import androidx.core.content.edit
+import com.familyexpenses.app.core.model.AppThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 
 interface UserPreferencesRepository {
     fun observePrivacyModeEnabled(): Flow<Boolean>
@@ -28,6 +30,8 @@ interface UserPreferencesRepository {
     fun setLastIncomeCategoryId(categoryId: String)
     fun getAccountIcon(accountId: String): String?
     fun setAccountIcon(accountId: String, icon: String)
+    fun observeThemeMode(): Flow<AppThemeMode> = flowOf(AppThemeMode.SYSTEM)
+    fun setThemeMode(mode: AppThemeMode) = Unit
 }
 
 @Singleton
@@ -42,6 +46,12 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     private val notificationsState = MutableStateFlow(
         prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true),
+    )
+
+    private val themeModeState = MutableStateFlow(
+        prefs.getString(KEY_THEME_MODE, null)
+            ?.let { raw -> runCatching { AppThemeMode.valueOf(raw) }.getOrNull() }
+            ?: AppThemeMode.SYSTEM,
     )
 
     override fun observePrivacyModeEnabled(): Flow<Boolean> = privacyModeState.asStateFlow()
@@ -100,6 +110,13 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         prefs.edit { putString("$KEY_ACCOUNT_ICON_PREFIX$accountId", icon) }
     }
 
+    override fun observeThemeMode(): Flow<AppThemeMode> = themeModeState.asStateFlow()
+
+    override fun setThemeMode(mode: AppThemeMode) {
+        prefs.edit { putString(KEY_THEME_MODE, mode.name) }
+        themeModeState.value = mode
+    }
+
     companion object {
         private const val PREFS_NAME = "family_expenses_user_prefs"
         private const val KEY_PRIVACY_MODE_ENABLED = "privacy_mode_enabled"
@@ -111,5 +128,6 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         private const val KEY_LAST_INCOME_ACCOUNT_ID = "last_income_account_id"
         private const val KEY_LAST_INCOME_CATEGORY_ID = "last_income_category_id"
         private const val KEY_ACCOUNT_ICON_PREFIX = "account_icon_"
+        private const val KEY_THEME_MODE = "theme_mode"
     }
 }

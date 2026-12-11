@@ -19,19 +19,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,19 +50,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.familyexpenses.app.ui.theme.OffWhiteBackground
-import com.familyexpenses.app.ui.theme.OutlineBorder
-import com.familyexpenses.app.ui.theme.PetroleumBlueContainer
-import com.familyexpenses.app.ui.theme.PetroleumBluePrimary
-import com.familyexpenses.app.ui.theme.PureWhiteSurface
+import com.familyexpenses.app.core.model.AppThemeMode
+import com.familyexpenses.app.core.ui.CategoryAvatar
+import com.familyexpenses.app.core.ui.FintechCard
+import com.familyexpenses.app.ui.theme.FintechTheme
 
 @Composable
 fun SettingsRoute(
@@ -75,6 +74,7 @@ fun SettingsRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val notificationsEnabled by viewModel.notificationsEnabled.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
 
     SettingsScreen(
         onBack = onBack,
@@ -84,6 +84,8 @@ fun SettingsRoute(
         onDataSecurityClick = onDataSecurityClick,
         notificationsEnabled = notificationsEnabled,
         onNotificationsToggle = viewModel::setNotificationsEnabled,
+        themeMode = themeMode,
+        onThemeModeSelected = viewModel::setThemeMode,
     )
 }
 
@@ -97,9 +99,12 @@ fun SettingsScreen(
     onDataSecurityClick: () -> Unit,
     notificationsEnabled: Boolean = true,
     onNotificationsToggle: (Boolean) -> Unit = {},
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    onThemeModeSelected: (AppThemeMode) -> Unit = {},
 ) {
     var showAboutDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val colors = FintechTheme.colors
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -108,13 +113,14 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = OffWhiteBackground,
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = "Ajustes",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary,
                     )
                 },
                 navigationIcon = {
@@ -122,12 +128,13 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Volver",
+                            tint = colors.primary,
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = OffWhiteBackground,
-                    titleContentColor = PetroleumBluePrimary,
+                    containerColor = colors.background,
+                    titleContentColor = colors.textPrimary,
                 ),
             )
         },
@@ -137,8 +144,14 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                AppearanceThemeCard(
+                    selectedMode = themeMode,
+                    onModeSelected = onThemeModeSelected,
+                )
+            }
             item {
                 SettingsRowCard(
                     icon = Icons.Default.Category,
@@ -159,7 +172,7 @@ fun SettingsScreen(
                 SettingsRowCard(
                     icon = Icons.Default.Repeat,
                     title = "Movimientos recurrentes",
-                    subtitle = "Reglas mensuales automáticas de gastos e ingresos",
+                    subtitle = "Reglas periódicas automáticas o pendientes de confirmar",
                     onClick = onRecurrenceClick,
                 )
             }
@@ -208,6 +221,9 @@ fun SettingsScreen(
     if (showAboutDialog) {
         AlertDialog(
             onDismissRequest = { showAboutDialog = false },
+            containerColor = colors.surface,
+            titleContentColor = colors.textPrimary,
+            textContentColor = colors.textSecondary,
             title = { Text("Family Expenses V6") },
             text = {
                 Text(
@@ -218,10 +234,92 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showAboutDialog = false }) {
-                    Text("Cerrar")
+                    Text("Cerrar", color = colors.primary)
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun AppearanceThemeCard(
+    selectedMode: AppThemeMode,
+    onModeSelected: (AppThemeMode) -> Unit,
+) {
+    val colors = FintechTheme.colors
+    val haptics = LocalHapticFeedback.current
+    val options = listOf(
+        AppThemeMode.SYSTEM to "Sistema",
+        AppThemeMode.LIGHT to "Claro",
+        AppThemeMode.DARK to "Oscuro OLED",
+    )
+
+    FintechCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 20.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CategoryAvatar(
+                    icon = Icons.Default.DarkMode,
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.primary,
+                )
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Apariencia",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = "Elige tema claro, oscuro OLED o seguir el sistema",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                options.forEach { (mode, label) ->
+                    val isSelected = selectedMode == mode
+                    Surface(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onModeSelected(mode)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                        shape = CircleShape,
+                        color = if (isSelected) colors.primary else colors.surfaceElevated,
+                        border = if (isSelected) null else BorderStroke(1.dp, colors.outline),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                ),
+                                color = if (isSelected) colors.onPrimary else colors.textPrimary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -232,14 +330,13 @@ private fun SettingsRowCard(
     subtitle: String,
     onClick: () -> Unit,
 ) {
-    Card(
+    val colors = FintechTheme.colors
+    FintechCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhiteSurface),
-        border = BorderStroke(1.dp, OutlineBorder),
+        cornerRadius = 20.dp,
     ) {
         Row(
             modifier = Modifier
@@ -247,20 +344,11 @@ private fun SettingsRowCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = PetroleumBlueContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = PetroleumBluePrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            CategoryAvatar(
+                icon = icon,
+                containerColor = colors.primaryContainer,
+                contentColor = colors.primary,
+            )
 
             Spacer(modifier = Modifier.width(14.dp))
 
@@ -271,19 +359,19 @@ private fun SettingsRowCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = PetroleumBluePrimary,
+                    color = colors.textPrimary,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = colors.textSecondary,
                 )
             }
 
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = Color.DarkGray,
+                tint = colors.textSecondary,
             )
         }
     }
@@ -297,13 +385,12 @@ private fun SettingsSwitchRowCard(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Card(
+    val colors = FintechTheme.colors
+    FintechCard(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhiteSurface),
-        border = BorderStroke(1.dp, OutlineBorder),
+        cornerRadius = 20.dp,
     ) {
         Row(
             modifier = Modifier
@@ -311,20 +398,11 @@ private fun SettingsSwitchRowCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = PetroleumBlueContainer,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = PetroleumBluePrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            CategoryAvatar(
+                icon = icon,
+                containerColor = colors.primaryContainer,
+                contentColor = colors.primary,
+            )
 
             Spacer(modifier = Modifier.width(14.dp))
 
@@ -335,12 +413,12 @@ private fun SettingsSwitchRowCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = PetroleumBluePrimary,
+                    color = colors.textPrimary,
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
+                    color = colors.textSecondary,
                 )
             }
 
@@ -348,8 +426,8 @@ private fun SettingsSwitchRowCard(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = PetroleumBluePrimary,
+                    checkedThumbColor = colors.onPrimary,
+                    checkedTrackColor = colors.primary,
                 ),
             )
         }

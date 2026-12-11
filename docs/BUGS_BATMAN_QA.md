@@ -61,3 +61,13 @@ Mis Reglas abre un detalle con «Cerrar» al tocar la tarjeta. El lápiz de la l
 El formulario de edición construye la entidad con estado ACTIVE y una nueva fecha de creación. El caso de uso recupera la regla previa pero al guardar solo sustituye la próxima ejecución de la entidad recibida. Editar el importe de una regla pausada o archivada puede reactivarla sin usar Reactivar o Restaurar. Véanse [RecurrenceViewModel.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceViewModel.kt) y [ManageRecurrenceRulesUseCase.kt](../app/src/main/java/com/familyexpenses/app/domain/usecase/ManageRecurrenceRulesUseCase.kt).
 
 **Cierre.** Probar cambios de importe en reglas activas, pausadas, archivadas y finalizadas. Verificar identidad, fecha de creación y estado tras guardar y volver a abrir. Ejecutar la reconciliación en la prueba y verificar que una regla pausada o archivada sigue sin generar movimientos.
+
+---
+
+### Estado de corrección en código (11 de diciembre de 2026)
+
+- **BATMAN-005 y BATMAN-006 (corregidos en código, pendiente QA visual en Galaxy S25):**
+  - Separada la pantalla de creación/edición en [RecurrenceFormScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceFormScreen.kt) y [RecurrenceFormViewModel.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceFormViewModel.kt), con ruta dedicada en [FamilyExpensesNavHost.kt](../app/src/main/java/com/familyexpenses/app/navigation/FamilyExpensesNavHost.kt) y cierre exclusivo tras éxito (`savedEvents`).
+  - Rediseñada [RecurrenceScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceScreen.kt) con paleta V6 (`OffWhiteBackground`, `PetroleumBluePrimary`, tintes semánticos y `MoneyText` con privacidad), hoja de detalle con acceso directo a **Editar** e historial de ejecuciones, y hojas `ModalBottomSheet` para revisión individual, posponer, confirmar todas y restaurar con fecha.
+  - Corregido `ManageRecurrenceRulesUseCase.updateRule` para preservar `status` y `createdAt` en todos los estados (`ACTIVE`, `PAUSED`, `ARCHIVED`, `COMPLETED`).
+  - Validación automática ejecutada: `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug` en verde (**134 tests pasados, 0 fallos, 0 omitidos**, `lintDebug` sin errores y APK debug generado). Pendiente verificación interactiva en dispositivo/emulador Galaxy S25 para cerrar definitivamente.

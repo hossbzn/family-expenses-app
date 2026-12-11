@@ -6,29 +6,44 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Escala tipográfica unificada V6-22 optimizada para legibilidad en 360–412 dp
- * y compatible con escalas de fuente del sistema (100 %, 115 %, 130 %).
+ * Escala tipográfica unificada V6-22 con estilo fintech (números tabulares `tnum`
+ * y tracking ajustado) optimizada para 360–412 dp y escalas de fuente del sistema.
  */
 val AppTypography = Typography(
+    displaySmall = TextStyle(
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.75).sp,
+        fontFeatureSettings = "tnum",
+    ),
     headlineMedium = TextStyle(
         fontSize = 26.sp,
         lineHeight = 32.sp,
         fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum",
     ),
     headlineSmall = TextStyle(
         fontSize = 22.sp,
         lineHeight = 28.sp,
         fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.4).sp,
+        fontFeatureSettings = "tnum",
     ),
     titleLarge = TextStyle(
         fontSize = 22.sp,
         lineHeight = 28.sp,
         fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.3).sp,
+        fontFeatureSettings = "tnum",
     ),
     titleMedium = TextStyle(
         fontSize = 17.sp,
         lineHeight = 24.sp,
         fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.2).sp,
+        fontFeatureSettings = "tnum",
     ),
     titleSmall = TextStyle(
         fontSize = 15.sp,

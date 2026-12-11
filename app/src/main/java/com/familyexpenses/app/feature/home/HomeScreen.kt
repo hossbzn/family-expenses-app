@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -56,6 +57,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,21 +68,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.familyexpenses.app.core.ui.CategoryAvatar
+import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.domain.model.HistoryItem
 import com.familyexpenses.app.domain.model.MovementKind
-import com.familyexpenses.app.ui.theme.ExpenseBorder
-import com.familyexpenses.app.ui.theme.ExpenseContainer
-import com.familyexpenses.app.ui.theme.IncomeBorder
-import com.familyexpenses.app.ui.theme.IncomeContainer
-import com.familyexpenses.app.ui.theme.OffWhiteBackground
-import com.familyexpenses.app.ui.theme.OnExpenseContainer
-import com.familyexpenses.app.ui.theme.OnIncomeContainer
-import com.familyexpenses.app.ui.theme.OutlineBorder
-import com.familyexpenses.app.ui.theme.PetroleumBlueContainer
-import com.familyexpenses.app.ui.theme.PetroleumBluePrimary
-import com.familyexpenses.app.ui.theme.PureWhiteSurface
-import com.familyexpenses.app.ui.theme.TextSecondaryColor
+import com.familyexpenses.app.ui.theme.FintechTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -183,9 +177,11 @@ fun HomeScreen(
     onMovementClick: (kind: MovementKind, id: String) -> Unit = { _, _ -> },
 ) {
     val scrollState = rememberScrollState()
+    val colors = FintechTheme.colors
+    val haptics = LocalHapticFeedback.current
 
     Scaffold(
-        containerColor = OffWhiteBackground,
+        containerColor = colors.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -193,33 +189,39 @@ fun HomeScreen(
                         Text(
                             text = "Buenos días",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.textPrimary,
                         )
                         Text(
                             text = "Resumen familiar",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondaryColor,
+                            color = colors.textSecondary,
                         )
                     }
                 },
                 actions = {
-                    IconButton(onClick = onTogglePrivacyMode) {
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTogglePrivacyMode()
+                        },
+                    ) {
                         Icon(
                             imageVector = if (uiState.privacyModeEnabled) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                             contentDescription = if (uiState.privacyModeEnabled) "Mostrar importes" else "Ocultar importes",
-                            tint = PetroleumBluePrimary,
+                            tint = colors.primary,
                         )
                     }
                     IconButton(onClick = onSettingsClick) {
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Ajustes",
-                            tint = PetroleumBluePrimary,
+                            tint = colors.primary,
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = OffWhiteBackground,
-                    titleContentColor = PetroleumBluePrimary,
+                    containerColor = colors.background,
+                    titleContentColor = colors.textPrimary,
                 ),
             )
         },
@@ -228,10 +230,10 @@ fun HomeScreen(
                 // Acciones rápidas fijas abajo para uso con una sola mano: "Ingreso" (+) y "Gasto" (−)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = OffWhiteBackground,
+                    color = colors.background,
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        HorizontalDivider(color = OutlineBorder)
+                        HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -241,19 +243,27 @@ fun HomeScreen(
                             QuickActionButton(
                                 label = "Ingreso",
                                 icon = Icons.Default.Add,
-                                containerColor = IncomeContainer,
-                                borderColor = IncomeBorder,
-                                contentColor = OnIncomeContainer,
-                                onClick = onAddIncomeClick,
+                                containerColor = colors.incomeContainer,
+                                borderColor = colors.incomeBorder,
+                                contentColor = colors.onIncomeContainer,
+                                avatarColor = colors.surface,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onAddIncomeClick()
+                                },
                                 modifier = Modifier.weight(1f),
                             )
                             QuickActionButton(
                                 label = "Gasto",
                                 icon = Icons.Default.Remove,
-                                containerColor = ExpenseContainer,
-                                borderColor = ExpenseBorder,
-                                contentColor = OnExpenseContainer,
-                                onClick = onAddExpenseClick,
+                                containerColor = colors.expenseContainer,
+                                borderColor = colors.expenseBorder,
+                                contentColor = colors.onExpenseContainer,
+                                avatarColor = colors.surface,
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onAddExpenseClick()
+                                },
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -261,8 +271,8 @@ fun HomeScreen(
                 }
 
                 NavigationBar(
-                    containerColor = PureWhiteSurface,
-                    tonalElevation = 4.dp,
+                    containerColor = colors.surface,
+                    tonalElevation = if (colors.isDark) 0.dp else 4.dp,
                 ) {
                     NavigationBarItem(
                         selected = true,
@@ -270,11 +280,11 @@ fun HomeScreen(
                         icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
                         label = { Text("Inicio") },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = PureWhiteSurface,
-                            selectedTextColor = PetroleumBluePrimary,
-                            indicatorColor = PetroleumBluePrimary,
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray,
+                            selectedIconColor = colors.onPrimary,
+                            selectedTextColor = colors.primary,
+                            indicatorColor = colors.primary,
+                            unselectedIconColor = colors.textSecondary,
+                            unselectedTextColor = colors.textSecondary,
                         ),
                     )
                     NavigationBarItem(
@@ -283,8 +293,8 @@ fun HomeScreen(
                         icon = { Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = "Movimientos") },
                         label = { Text("Movimientos") },
                         colors = NavigationBarItemDefaults.colors(
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray,
+                            unselectedIconColor = colors.textSecondary,
+                            unselectedTextColor = colors.textSecondary,
                         ),
                     )
                     NavigationBarItem(
@@ -293,8 +303,8 @@ fun HomeScreen(
                         icon = { Icon(Icons.Default.BarChart, contentDescription = "Análisis") },
                         label = { Text("Análisis") },
                         colors = NavigationBarItemDefaults.colors(
-                            unselectedIconColor = Color.Gray,
-                            unselectedTextColor = Color.Gray,
+                            unselectedIconColor = colors.textSecondary,
+                            unselectedTextColor = colors.textSecondary,
                         ),
                     )
                 }
@@ -373,35 +383,36 @@ private fun QuickActionButton(
     containerColor: Color,
     borderColor: Color,
     contentColor: Color,
+    avatarColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 74.dp),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.heightIn(min = 66.dp),
+        shape = CircleShape,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = PureWhiteSurface,
-                modifier = Modifier.size(44.dp),
+                shape = CircleShape,
+                color = avatarColor,
+                modifier = Modifier.size(40.dp),
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier
-                        .padding(9.dp)
-                        .size(26.dp),
+                        .padding(8.dp)
+                        .size(24.dp),
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
@@ -429,22 +440,18 @@ private fun AccountSummaryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = FintechTheme.colors
     val monthlyLabel = if (monthName.isNotBlank()) "Saldo de $monthName" else "Saldo del mes"
     val monthlyColor = when {
-        privacyModeEnabled || monthlyNetMinor == 0L -> PetroleumBluePrimary
-        monthlyNetMinor > 0L -> OnIncomeContainer
-        else -> OnExpenseContainer
+        privacyModeEnabled || monthlyNetMinor == 0L -> colors.textPrimary
+        monthlyNetMinor > 0L -> colors.onIncomeContainer
+        else -> colors.onExpenseContainer
     }
 
-    Card(
+    FintechCard(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 114.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = PureWhiteSurface,
-            contentColor = PetroleumBluePrimary,
-        ),
-        border = BorderStroke(1.dp, OutlineBorder),
+        modifier = modifier.heightIn(min = 122.dp),
+        cornerRadius = 22.dp,
     ) {
         Column(
             modifier = Modifier
@@ -454,34 +461,37 @@ private fun AccountSummaryCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = PetroleumBluePrimary,
-                    modifier = Modifier.size(22.dp),
+                CategoryAvatar(
+                    icon = icon,
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.primary,
+                    size = 36.dp,
+                    iconSize = 18.dp,
                 )
                 Text(
                     text = accountName,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = PetroleumBluePrimary,
+                    color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = monthlyLabel,
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondaryColor,
+                color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Spacer(modifier = Modifier.height(2.dp))
             MoneyText(
                 amountMinor = monthlyNetMinor,
                 isPrivacyModeEnabled = privacyModeEnabled,
                 showPlusSign = false,
+                scaleCents = true,
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = monthlyColor,
             )
@@ -499,12 +509,11 @@ private fun AdvancesBlock(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    val colors = FintechTheme.colors
+    FintechCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = PureWhiteSurface,
-        border = BorderStroke(1.dp, OutlineBorder),
+        cornerRadius = 20.dp,
     ) {
         Row(
             modifier = Modifier
@@ -512,25 +521,24 @@ private fun AdvancesBlock(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Default.SwapHoriz,
-                contentDescription = null,
-                tint = PetroleumBluePrimary,
-                modifier = Modifier.size(24.dp),
+            CategoryAvatar(
+                icon = Icons.Default.SwapHoriz,
+                containerColor = colors.primaryContainer,
+                contentColor = colors.primary,
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Adelantos entre cuentas",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = PetroleumBluePrimary,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 if (netDebtMinor == 0L) {
                     Text(
                         text = "Sin adelantos pendientes",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = colors.textSecondary,
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -538,13 +546,13 @@ private fun AdvancesBlock(
                         Text(
                             text = prefix,
                             style = MaterialTheme.typography.bodySmall,
-                            color = PetroleumBluePrimary,
+                            color = colors.textSecondary,
                         )
                         MoneyText(
                             amountMinor = abs(netDebtMinor),
                             isPrivacyModeEnabled = privacyModeEnabled,
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = PetroleumBluePrimary,
+                            color = colors.primary,
                         )
                     }
                 }
@@ -552,7 +560,7 @@ private fun AdvancesBlock(
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = "Ver adelantos",
-                tint = Color.Gray,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -570,6 +578,7 @@ private fun RecentMovementsSection(
     onViewAllClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = FintechTheme.colors
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -582,28 +591,26 @@ private fun RecentMovementsSection(
             Text(
                 text = "Últimos movimientos",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = PetroleumBluePrimary,
+                color = colors.textPrimary,
             )
             TextButton(onClick = onViewAllClick) {
                 Text(
                     text = "Ver todos",
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                    color = PetroleumBluePrimary,
+                    color = colors.primary,
                 )
             }
         }
 
-        Surface(
+        FintechCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = PureWhiteSurface,
-            border = BorderStroke(1.dp, OutlineBorder),
+            cornerRadius = 20.dp,
         ) {
             if (recentMovements.isEmpty()) {
                 Text(
                     text = "No hay movimientos registrados.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray,
+                    color = colors.textSecondary,
                     modifier = Modifier.padding(16.dp),
                 )
             } else {
@@ -615,7 +622,11 @@ private fun RecentMovementsSection(
                             onClick = { onMovementClick(item.kind, item.id) },
                         )
                         if (index < recentMovements.size - 1) {
-                            HorizontalDivider(color = OutlineBorder)
+                            HorizontalDivider(
+                                color = colors.divider,
+                                thickness = 0.5.dp,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
                         }
                     }
                 }
@@ -633,15 +644,16 @@ private fun RecentMovementRow(
     privacyModeEnabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val colors = FintechTheme.colors
     val badgeContainerColor = when (item.kind) {
-        MovementKind.INCOME -> IncomeContainer
-        MovementKind.EXPENSE -> ExpenseContainer
-        MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> PetroleumBlueContainer
+        MovementKind.INCOME -> colors.incomeContainer
+        MovementKind.EXPENSE -> colors.expenseContainer
+        MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> colors.primaryContainer
     }
     val badgeIconTint = when (item.kind) {
-        MovementKind.INCOME -> OnIncomeContainer
-        MovementKind.EXPENSE -> OnExpenseContainer
-        MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> PetroleumBluePrimary
+        MovementKind.INCOME -> colors.onIncomeContainer
+        MovementKind.EXPENSE -> colors.onExpenseContainer
+        MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> colors.primary
     }
     val badgeIcon = when (item.kind) {
         MovementKind.INCOME -> Icons.Default.Add
@@ -649,16 +661,16 @@ private fun RecentMovementRow(
         MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> Icons.Default.SwapHoriz
     }
     val amountColor = when (item.kind) {
-        MovementKind.INCOME -> OnIncomeContainer
-        MovementKind.EXPENSE -> OnExpenseContainer
-        MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> PetroleumBluePrimary
+        MovementKind.INCOME -> colors.onIncomeContainer
+        MovementKind.EXPENSE -> colors.onExpenseContainer
+        MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> colors.textPrimary
     }
 
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp),
+            .heightIn(min = 60.dp),
         color = Color.Transparent,
     ) {
         Row(
@@ -668,20 +680,11 @@ private fun RecentMovementRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                modifier = Modifier.size(34.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = badgeContainerColor,
-            ) {
-                Icon(
-                    imageVector = badgeIcon,
-                    contentDescription = null,
-                    tint = badgeIconTint,
-                    modifier = Modifier
-                        .padding(7.dp)
-                        .size(20.dp),
-                )
-            }
+            CategoryAvatar(
+                icon = badgeIcon,
+                containerColor = badgeContainerColor,
+                contentColor = badgeIconTint,
+            )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -690,8 +693,8 @@ private fun RecentMovementRow(
                         MovementKind.REIMBURSEMENT -> "Devolución"
                         else -> "Movimiento"
                     },
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = PetroleumBluePrimary,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -700,7 +703,7 @@ private fun RecentMovementRow(
                 Text(
                     text = "$dateLabel · $accountLabel",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondaryColor,
+                    color = colors.textSecondary,
                 )
             }
 
@@ -722,12 +725,11 @@ private fun PendingRecurrencesBanner(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    val colors = FintechTheme.colors
+    FintechCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = PureWhiteSurface,
-        border = BorderStroke(1.dp, OutlineBorder),
+        cornerRadius = 20.dp,
     ) {
         Row(
             modifier = Modifier
@@ -738,24 +740,25 @@ private fun PendingRecurrencesBanner(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = null,
-                    tint = PetroleumBluePrimary,
-                    modifier = Modifier.size(20.dp),
+                CategoryAvatar(
+                    icon = Icons.Default.CalendarMonth,
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.primary,
+                    size = 36.dp,
+                    iconSize = 18.dp,
                 )
                 Text(
                     text = if (count == 1) "1 recurrente pendiente" else "$count recurrentes pendientes",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = PetroleumBluePrimary,
+                    color = colors.textPrimary,
                 )
             }
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = Color.Gray,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(20.dp),
             )
         }

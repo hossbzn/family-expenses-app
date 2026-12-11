@@ -113,12 +113,6 @@
   - `ProcessRecurringRulesUseCase`: generación atómica e idempotente para modos `AUTOMATIC` y `PENDING`.
   - `ManagePendingOccurrencesUseCase`: confirmación individual/múltiple (con fecha/importe editable), posponer y omitir.
   - Pruebas unitarias (`ProcessRecurringRulesUseCaseTest`, `ManagePendingOccurrencesUseCaseTest`).
-
-## Sprint Bugs Batman QA (ESTADO: EN PROGRESO)
-- [ ] BATMAN-002: El detalle de "Saldo" puede mostrar operaciones ajenas al cálculo (transferencias, devoluciones, ajustes).
-- [ ] BATMAN-003: Inicio puede quedarse en el mes anterior al estar abierto.
-- [ ] BATMAN-005: Editar una regla oculta el formulario al intentar guardar en lugar de mantenerlo si hay error.
-- [ ] BATMAN-006: Guardar una regla pausada o archivada la reactiva silenciosamente.
 - [x] **REC-07 / REC-08 — Inicio, Worker y Copia Portable:**
   - Banner en `HomeScreen` cuando existen pendientes.
   - `GenerateRecurringTransactionsWorker` adaptado al nuevo procesador.
@@ -179,6 +173,17 @@
   - Paleta azul petróleo en hub de ajustes, gestión de categorías y copia/restauración JSON.
 - [ ] **V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (TODO, P1):**
   - Paleta azul petróleo y máscara `"•••• €"` en importes previstos/pendientes de recurrentes.
+
+---
+
+## Sprint Bugs Batman QA (ESTADO: EN PROGRESO)
+Fuente: [BUGS_BATMAN_QA.md](BUGS_BATMAN_QA.md).
+- [x] BATMAN-001: Corregido `gradlew` para Linux y JDK 21 en CI (`516ca7b`); pendiente confirmación en GitHub Actions.
+- [ ] BATMAN-002: El detalle de "Saldo" puede mostrar operaciones ajenas al cálculo (transferencias, devoluciones, ajustes).
+- [x] BATMAN-003: Recálculo mensual al cambiar de mes en Inicio (`2009df9`); pendiente verificación QA.
+- [x] BATMAN-004: Conectado `onRecurringClick` en Inicio (`8e3ae8f`); pendiente verificación QA en dispositivo.
+- [ ] BATMAN-005: Editar una regla oculta el formulario al intentar guardar en lugar de mantenerlo si hay error.
+- [ ] BATMAN-006: Guardar una regla pausada o archivada la reactiva silenciosamente.
 
 
 

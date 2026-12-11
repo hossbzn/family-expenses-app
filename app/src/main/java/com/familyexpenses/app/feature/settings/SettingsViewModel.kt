@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.familyexpenses.app.core.model.AppThemeMode
 import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -28,6 +29,13 @@ class SettingsViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = true,
+        )
+
+    val themeMode: StateFlow<AppThemeMode> = userPreferencesRepository.observeThemeMode()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = AppThemeMode.SYSTEM,
         )
 
     init {
@@ -52,5 +60,9 @@ class SettingsViewModel @Inject constructor(
 
     fun setNotificationsEnabled(enabled: Boolean) {
         userPreferencesRepository.setNotificationsEnabled(enabled)
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        userPreferencesRepository.setThemeMode(mode)
     }
 }

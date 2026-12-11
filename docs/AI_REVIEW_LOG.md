@@ -31,6 +31,20 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-11 — Reforma de Recurrentes V6 (`V6-21`, `V6-24`, `BATMAN-005`, `BATMAN-006`)
+
+- Rama: `fix/estabilizacion-senior-v6` (cambios pendientes de commit tras validación).
+- Alcance:
+  - Restauración de `docs/BACKLOG.md` (recuperando `V6-17` a `V6-27`) y reordenación de `docs/SPRINT.md`.
+  - Corrección de `ManageRecurrenceRulesUseCase.updateRule` para preservar `status` y `createdAt` al editar reglas en cualquier estado (`BATMAN-006`).
+  - Separación de `RecurrenceFormScreen` + `RecurrenceFormViewModel` con ruta propia `recurrence-form` en `FamilyExpensesNavHost`, aritmética exacta sin `Double` (`RecurrenceFormatting.kt`), selector de fecha reparado (`DatePickerField`) y cierre solo tras guardado exitoso (`BATMAN-005`, `V6-24`).
+  - Rediseño de `RecurrenceScreen` con sistema visual V6 (`OffWhiteBackground`, `PetroleumBluePrimary`, tintes semánticos y `MoneyText`), hojas `ModalBottomSheet` de detalle (con botón Editar e historial), revisión individual/múltiple, posponer y restaurar (`V6-21`).
+- Resultados reproducidos:
+  - `.\gradlew.bat testDebugUnitTest`: **PASA** (`134 passed, 0 failed, 0 skipped`, incluyendo `ManageRecurrenceRulesUseCaseTest` y `RecurrenceFormViewModelTest`).
+  - `.\gradlew.bat lintDebug`: **PASA** (`0` errores).
+  - `.\gradlew.bat assembleDebug`: **PASA** (APK debug generado).
+  - QA funcional en emulador/Galaxy S25: **PENDIENTE**.
+
 ### Iteración 2026-11-24 — Revisión Batman QA de Inicio y Análisis
 
 - Commit revisado: `d95255e` en `fix/estabilizacion-senior-v6`.

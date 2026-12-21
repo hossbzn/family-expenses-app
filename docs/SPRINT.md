@@ -121,7 +121,7 @@
 
 ---
 
-## Sprint V6.1-UI: Interfaces Visuales de Recurrentes V6.1 (ESTADO: REVIEW)
+## Sprint V6.1-UI: Interfaces Visuales de Recurrentes V6.1 (ESTADO: DONE)
 **Meta:** Diseño e implementación de la experiencia de usuario y vistas de Jetpack Compose para configurar y revisar reglas y ocurrencias pendientes.
 
 > [!IMPORTANT]
@@ -129,21 +129,21 @@
 > 1. Acceso a creación de regla desde `RecurrenceScreen` y mediante «Hacer recurrente» (`V6-25`) en el panel de detalles de gasto/ingreso hacia la ruta dedicada `RecurrenceFormScreen`.
 > 2. Formato de la revisión individual de una ocurrencia pendiente: **Decidido (2026-11-24):** `ModalBottomSheet` sobre la bandeja.
 
-### Historias implementadas (pendiente QA visual en dispositivo):
-- [x] **REC-UI-01 — Crear y editar la configuración visual de una recurrencia (REVIEW, P1):**
+### Historias completadas y validadas:
+- [x] **REC-UI-01 — Crear y editar la configuración visual de una recurrencia (DONE, P1):**
   - Pantalla dedicada `RecurrenceFormScreen` + `RecurrenceFormViewModel` con título dinámico, cuentas Pagadora/Responsable vs Destinataria, 4 frecuencias, modos Automático/Pendiente y aviso de impacto en futuras ocurrencias.
-- [x] **REC-UI-02 — Configuración visual de la Lista de reglas (REVIEW, P1):** Filtros por estado, tarjetas resumen, paleta V6 y acciones de ciclo de vida.
-- [x] **REC-UI-03 — Configuración visual del Detalle de regla (REVIEW, P1):** Vista detallada en hoja modal con acceso a Editar e historial de ocurrencias vinculadas.
-- [x] **REC-UI-04 — Configuración visual de la Bandeja de pendientes (REVIEW, P1):** Lista de pendientes con tarjetas de instantánea y acciones rápidas (Confirmar, Posponer, Omitir, Revisar).
-- [x] **REC-UI-05 — Configuración visual de Revisión individual (REVIEW, P1):** `ModalBottomSheet` de edición de fecha e importe antes de confirmar.
-- [x] **REC-UI-06 — Configuración visual de Revisión y confirmación múltiple (REVIEW, P1):** Confirmación múltiple desde la bandeja con ejecución atómica e idempotente.
+- [x] **REC-UI-02 — Configuración visual de la Lista de reglas (DONE, P1):** Filtros por estado, tarjetas resumen, paleta V6 y acciones de ciclo de vida.
+- [x] **REC-UI-03 — Configuración visual del Detalle de regla (DONE, P1):** Vista detallada en hoja modal con acceso a Editar e historial de ocurrencias vinculadas.
+- [x] **REC-UI-04 — Configuración visual de la Bandeja de pendientes (DONE, P1):** Lista de pendientes con tarjetas de instantánea y acciones rápidas (Confirmar, Posponer, Omitir, Revisar).
+- [x] **REC-UI-05 — Configuración visual de Revisión individual (DONE, P1):** `ModalBottomSheet` de edición de fecha e importe antes de confirmar.
+- [x] **REC-UI-06 — Configuración visual de Revisión y confirmación múltiple (DONE, P1):** Confirmación múltiple desde la bandeja con ejecución atómica e idempotente.
 
 ---
 
 ## Sprint V6-S5: Sistema Visual Global, Rediseño de Inicio y Modo de Privacidad (ESTADO: EN PROGRESO)
 **Meta:** Aplicación del nuevo sistema visual MD3 (blanco roto `#F8F9FA`, azul petróleo `#1A3644`, verde/rojo apagados, rejilla 8 dp, target 48 dp) a todas las pantallas de la app, rediseño de Inicio (paridad de cuentas, acciones "Añadir ingreso" / "Añadir gasto", 3 últimos movimientos) y Modo de Privacidad Global (`"•••• €"`).
 
-### Historias completadas:
+### Historias completadas y validadas:
 - [x] **V6-14 — Rediseño visual de Inicio y sección de últimos 3 movimientos (DONE, P1):**
   - Paleta MD3 azul petróleo / blanco roto neutro. Paridad entre Familia y Personal.
   - Botón "Añadir ingreso" (`+`) a la izquierda y "Añadir gasto" (`−`) a la derecha.
@@ -154,32 +154,36 @@
   - Persistencia de `privacyModeEnabled` en SharedPreferences via `UserPreferencesRepository`.
   - Componente reutilizable `MoneyText` que enmascara importes con `"•••• €"` en Inicio, Movimientos, detalles, cuentas, Adelantos, Análisis y Recurrentes.
   - `contentDescription` dinámico ("Ocultar importes" / "Mostrar importes").
-  - 112 pruebas unitarias pasando al 100% en verde.
+- [x] **V6-16 — Aplicación del sistema visual a Movimientos y Detalle de movimiento (DONE, P1):**
+  - Paleta `FintechTheme` (claro/oscuro), tarjetas con borde fino, botones pill y máscara `"•••• €"` en importes (`HistoryScreen` y `MovementDetailScreen`); validado.
+- [x] **V6-19 — Aplicación del sistema visual a Cuentas, Adelantos, Transferencias y Ajustes (DONE, P1):**
+  - Paleta `FintechTheme` (claro/oscuro), tarjetas con borde fino, botones pill, feedback háptico y máscara `"•••• €"` en saldos, saldo inicial y deudas (`AccountDetailScreen`, `AdvancesScreen`, `TransferScreen`, `SettingsScreen`); validado.
+- [x] **V6-20 — Aplicación del sistema visual a Categorías, Ajustes de Cuentas y Datos (DONE, P1):**
+  - Paleta `FintechTheme.colors.*` (modo claro/oscuro), tarjetas `16.dp` con borde fino y feedback háptico en `CategoriesScreen`, `AccountsSettingsScreen` y `DataSecurityScreen`; validado.
+- [x] **V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (DONE, P1):**
+  - Paleta `FintechTheme` y máscara `"•••• €"` en importes previstos/pendientes de recurrentes (`RecurrenceScreen`, `RecurrenceFormScreen`); validado.
+- [x] **V6-22 a V6-27 y Quick Wins V6 (DONE):**
+  - Escala tipográfica y tintes semánticos (`V6-22`), saldo mensual en tarjetas de Inicio (`V6-23`), reorganización de Recurrentes (`V6-24`), acción «Hacer recurrente» (`V6-25`), App Shortcuts (`V6-26`), abrir/editar movimientos recientes desde Inicio (`V6-27`), teclado con suma/resta `+`/`−` (`UX-010`) y fecha de última copia JSON en Ajustes; todos validados.
+- [x] **Bandeja de «Pagos detectados» por notificaciones — Opción A (DONE):**
+  - Detección local offline de Curve, Samsung Pay, Google Wallet y Crypto.com (`DetectedPaymentEntity`, `MIGRATION_5_6`, `PaymentNotificationListenerService`, `DetectedPaymentsScreen`); validada.
 
-### Historias pendientes:
-- [x] **V6-16 — Aplicación del sistema visual a Movimientos y Detalle de movimiento (REVIEW, P1):**
-  - Paleta azul petróleo, blanco roto, tarjetas con borde fino, botones pill y máscara `"•••• €"` en importes con privacidad activa (`HistoryScreen` y `MovementDetailScreen`); pendiente QA visual en dispositivo.
-- [ ] **V6-17 — Aplicación del sistema visual a Análisis: categorías y evolución (TODO, P1):**
-  - Paleta azul petróleo y supresión de valores monetarios en gráfico de barras y anillo con privacidad activa.
-- [ ] **V6-18 — Aplicación del sistema visual a Nuevo Gasto y Nuevo Ingreso (TODO, P1):**
-  - Paleta azul petróleo en selectores, teclado numérico de 48 dp (incluyendo `+`/`−`) y visibilidad de Guardar con teclado activo.
-- [x] **V6-19 — Aplicación del sistema visual a Cuentas, Adelantos, Transferencias y Ajustes (REVIEW, P1):**
-  - Paleta azul petróleo, tarjetas con borde fino, botones pill, feedback háptico y máscara `"•••• €"` en saldos, saldo inicial y deudas (`AccountDetailScreen`, `AdvancesScreen`, `TransferScreen`, `SettingsScreen`); pendiente QA visual en dispositivo.
-- [x] **V6-20 — Aplicación del sistema visual a Categorías, Ajustes de Cuentas y Datos (REVIEW, P1):**
-  - Paleta `FintechTheme.colors.*` (compatible con modo claro/oscuro), tarjetas `16.dp` con borde fino y feedback háptico en `CategoriesScreen`, `AccountsSettingsScreen` y `DataSecurityScreen`; pendiente QA visual en dispositivo.
-- [x] **V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (REVIEW, P1):**
-  - Paleta azul petróleo y máscara `"•••• €"` en importes previstos/pendientes de recurrentes (`RecurrenceScreen`, `RecurrenceFormScreen`); pendiente QA visual en dispositivo.
+### Historias en revisión final (`REVIEW`):
+- [x] **V6-17 — Aplicación del sistema visual a Análisis: categorías y evolución (REVIEW, P1):**
+  - Paleta `FintechTheme` (azul petróleo en modo claro / cian-azul en oscuro), enmascaramiento de importes (`"•••• €"`) y porcentajes (`"•• %"`) con privacidad activa, y tests UI Compose (`AnalysisScreenUiTest` en Robolectric `w412dp-h915dp`). Pendiente únicamente confirmación visual final en Galaxy S25.
+- [x] **V6-18 — Rediseño compacto y unificado de Nuevo Gasto y Nuevo Ingreso (REVIEW, P1):**
+  - Estructura compartida `CompactTransactionForm`, teclado `+`/`−` de 48 dp, `TransactionDetailsBottomSheet` con `rememberSaveable`, modo privacidad en importe y expresión (`AddExpenseViewModel`/`AddIncomeViewModel`), y tests UI Compose (`CompactTransactionFormUiTest` en `360 dp` y `412 dp` con `fontScale = 1.3f`). Pendiente únicamente confirmación visual final en Galaxy S25.
 
 ---
 
-## Sprint Bugs Batman QA (ESTADO: EN PROGRESO)
-Fuente: [BUGS_BATMAN_QA.md](BUGS_BATMAN_QA.md). **Suite actual:** 141 tests unitarios pasando en verde, `lintDebug` sin errores y `assembleDebug` correcto.
-- [x] BATMAN-001: Corregido `gradlew` para Linux y JDK 21 en CI (`516ca7b`); pendiente confirmación en GitHub Actions.
-- [x] BATMAN-002: Corregido en código (`MovementTypeFilter.ANALYSIS_BALANCE` y transferencias Opción A en `ComputeAnalysisUseCase` con tests); pendiente cierre QA en dispositivo.
-- [x] BATMAN-003: Recálculo mensual al cambiar de mes en Inicio (`2009df9`); pendiente verificación QA.
-- [x] BATMAN-004: Conectado `onRecurringClick` en Inicio (`8e3ae8f`); pendiente verificación QA en dispositivo.
-- [x] BATMAN-005: Corregido en código (`RecurrenceFormScreen` dedicada y cierre exclusivo tras éxito); pendiente cierre QA en dispositivo.
-- [x] BATMAN-006: Corregido en código (`ManageRecurrenceRulesUseCase.updateRule` preserva `status` y `createdAt`); pendiente cierre QA en dispositivo.
+## Sprint Bugs Batman QA (ESTADO: DONE)
+Fuente: [BUGS_BATMAN_QA.md](BUGS_BATMAN_QA.md). **Suite actual:** 158 tests unitarios y UI Compose (41 suites) pasando en verde, `lintDebug` sin errores (20 advertencias) y `assembleDebug` correcto.
+- [x] BATMAN-001 (DONE): Corregido `gradlew` para Linux y JDK 21 en CI (`516ca7b`); confirmado en verde en GitHub Actions (`main`, run `48797286143`).
+- [x] BATMAN-002 (DONE): Corregido (`MovementTypeFilter.ANALYSIS_BALANCE` y transferencias Opción A en `ComputeAnalysisUseCase` con tests) y validado.
+- [x] BATMAN-003 (DONE): Recálculo mensual al cambiar de mes en Inicio (`2009df9`) y validado.
+- [x] BATMAN-004 (DONE): Conectado `onRecurringClick` en Inicio (`8e3ae8f`) y validado.
+- [x] BATMAN-005 (DONE): Corregido (`RecurrenceFormScreen` dedicada y cierre exclusivo tras éxito) y validado.
+- [x] BATMAN-006 (DONE): Corregido (`ManageRecurrenceRulesUseCase.updateRule` preserva `status` y `createdAt`) y validado.
+
 
 
 

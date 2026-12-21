@@ -188,132 +188,46 @@ fun AddExpenseScreen(
     onSave: () -> Unit,
     onMakeRecurring: (() -> Unit)? = null,
 ) {
-    val scrollState = rememberScrollState()
-    var showDatePicker by remember { mutableStateOf(false) }
-    var showDetailsSheet by remember { mutableStateOf(false) }
     val colors = FintechTheme.colors
-    val haptics = LocalHapticFeedback.current
 
-    Scaffold(
-        containerColor = colors.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Nuevo gasto",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = colors.textPrimary,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClicked) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
-                            tint = colors.primary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.background,
-                    titleContentColor = colors.textPrimary,
-                ),
-            )
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        bottomBar = {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.surface,
-                tonalElevation = if (colors.isDark) 0.dp else 2.dp,
-                shadowElevation = if (colors.isDark) 0.dp else 4.dp,
-                border = BorderStroke(0.5.dp, colors.outline),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
-                    Button(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSave()
-                        },
-                        enabled = uiState.isSaveEnabled,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.primary,
-                            contentColor = colors.onPrimary,
-                            disabledContainerColor = colors.surfaceElevated,
-                            disabledContentColor = colors.textSecondary,
-                        ),
-                    ) {
-                        Text(
-                            text = if (uiState.isSaving) "Guardando..." else "Guardar gasto",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        )
-                    }
-                }
-            }
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // 1. Display Destacado de Importe + Chip compacto de fecha y nota
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                uiState.expressionSubtitle?.let { expr ->
-                    Text(
-                        text = expr,
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    text = uiState.displayAmount,
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 40.sp,
-                        lineHeight = 46.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = if (uiState.isSaveEnabled) colors.expenseRed else colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                DetailsSummaryPill(
-                    occurredAt = uiState.occurredAt,
-                    note = uiState.noteInput,
-                    onClick = { showDetailsSheet = true },
-                )
-            }
-
-            // 2. Categorías en 1 sola fila horizontal (7 favoritas + «Más» fijo)
+    CompactTransactionForm(
+        title = "Nuevo gasto",
+        saveButtonLabel = "Guardar gasto",
+        savingLabel = "Guardando...",
+        discardTitle = "¿Descartar gasto?",
+        displayAmount = uiState.displayAmount,
+        expressionSubtitle = uiState.expressionSubtitle,
+        amountAccentColor = colors.expenseRed,
+        privacyModeEnabled = uiState.privacyModeEnabled,
+        occurredAt = uiState.occurredAt,
+        noteInput = uiState.noteInput,
+        isSaveEnabled = uiState.isSaveEnabled,
+        isSaving = uiState.isSaving,
+        showDiscardDialog = uiState.showDiscardDialog,
+        snackbarHostState = snackbarHostState,
+        onDigit = onDigit,
+        onComma = onComma,
+        onClear = onClear,
+        onBackspace = onBackspace,
+        onOperator = onOperator,
+        onNoteChanged = onNoteChanged,
+        onDateSelected = onDateSelected,
+        onBackClicked = onBackClicked,
+        onConfirmDiscard = onConfirmDiscard,
+        onDismissDiscardDialog = onDismissDiscardDialog,
+        onSave = onSave,
+        onMakeRecurring = onMakeRecurring,
+        categoriesContent = {
+            // Categorías en 1 sola fila horizontal (7 favoritas + «Más» fijo)
             CompactCategoriesStrip(
                 favorites = uiState.favoriteCategories,
                 selectedCategoryId = uiState.selectedCategoryId,
                 onCategoryClick = onCategorySelected,
                 onMoreClick = onOpenMoreCategories,
             )
-
-            // 3. Dos selectores en 1 sola línea: «Pagado desde» → «Gasto de»
+        },
+        accountSelectorContent = {
+            // Dos selectores en 1 sola línea: «Pagado desde» → «Gasto de»
             CompactDualAccountRow(
                 accounts = uiState.accounts,
                 payingAccountId = uiState.payingAccountId,
@@ -322,98 +236,26 @@ fun AddExpenseScreen(
                 onPayingSelected = onPayingAccountSelected,
                 onResponsibleSelected = onResponsibleAccountSelected,
             )
-
-            // 4. Teclado Numérico Propio (coma, C, retroceso, 2 decimales, +/-)
-            NumericKeypad(
-                onDigit = onDigit,
-                onComma = onComma,
-                onClear = onClear,
-                onBackspace = onBackspace,
-                onOperator = onOperator,
-            )
-        }
-    }
-
-    // Diálogo de confirmación al descartar
-    if (uiState.showDiscardDialog) {
-        AlertDialog(
-            onDismissRequest = onDismissDiscardDialog,
-            containerColor = colors.surface,
-            titleContentColor = colors.textPrimary,
-            textContentColor = colors.textSecondary,
-            title = { Text("¿Descartar gasto?") },
-            text = { Text("Se perderán los datos introducidos.") },
-            confirmButton = {
-                TextButton(onClick = onConfirmDiscard) {
-                    Text("Descartar", color = colors.expenseRed)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissDiscardDialog) {
-                    Text("Continuar editando", color = colors.primary)
-                }
-            },
-        )
-    }
-
-    // Selector de Fecha
-    if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = uiState.occurredAt)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { onDateSelected(it) }
-                        showDatePicker = false
-                    },
+        },
+        extraOverlays = {
+            // Bottom Sheet: Más categorías
+            if (uiState.isMoreCategoriesSheetOpen) {
+                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = onDismissMoreCategories,
+                    sheetState = sheetState,
+                    containerColor = colors.surface,
                 ) {
-                    Text("Aceptar")
+                    MoreCategoriesSheetContent(
+                        categories = uiState.allExpenseCategories,
+                        selectedCategoryId = uiState.selectedCategoryId,
+                        onCategorySelected = onCategorySelected,
+                        onCreateCategory = onCreateQuickCategory,
+                    )
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancelar")
-                }
-            },
-        ) {
-            DatePicker(state = datePickerState)
-        }
-    }
-
-    // Bottom Sheet: Detalles (nota y fecha)
-    if (showDetailsSheet) {
-        TransactionDetailsBottomSheet(
-            note = uiState.noteInput,
-            occurredAt = uiState.occurredAt,
-            onNoteChanged = onNoteChanged,
-            onOpenDatePicker = { showDatePicker = true },
-            onMakeRecurring = onMakeRecurring?.let { callback ->
-                {
-                    showDetailsSheet = false
-                    callback()
-                }
-            },
-            onDismiss = { showDetailsSheet = false },
-        )
-    }
-
-    // Bottom Sheet: Más categorías
-    if (uiState.isMoreCategoriesSheetOpen) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = onDismissMoreCategories,
-            sheetState = sheetState,
-            containerColor = colors.surface,
-        ) {
-            MoreCategoriesSheetContent(
-                categories = uiState.allExpenseCategories,
-                selectedCategoryId = uiState.selectedCategoryId,
-                onCategorySelected = onCategorySelected,
-                onCreateCategory = onCreateQuickCategory,
-            )
-        }
-    }
+            }
+        },
+    )
 }
 
 /**
@@ -822,7 +664,7 @@ internal fun DetailsSummaryPill(
 
     Surface(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 38.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
         shape = CircleShape,
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outline),

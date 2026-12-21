@@ -47,8 +47,9 @@ class AddIncomeViewModel @Inject constructor(
     val uiState: StateFlow<AddIncomeUiState> = combine(
         accountRepository.observeAccounts(),
         categoryRepository.observeActiveCategoriesByType(CategoryType.INCOME),
+        preferencesRepository.observePrivacyModeEnabled(),
         inputState,
-    ) { accounts, incomeCategories, form ->
+    ) { accounts, incomeCategories, privacyEnabled, form ->
         val personalAccount = accounts.firstOrNull { it.type == AccountType.PERSONAL }
         val activeDestinationId = form.destinationAccountId.takeIf { id -> accounts.any { it.id == id } }
             ?: personalAccount?.id
@@ -78,6 +79,7 @@ class AddIncomeViewModel @Inject constructor(
             showDiscardDialog = form.showDiscardDialog,
             errorMessage = form.errorMessage,
             isSaveEnabled = evaluatedMinor != null && evaluatedMinor > 0L && activeCategoryId.isNotBlank() && !form.isSaving,
+            privacyModeEnabled = privacyEnabled,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -220,6 +222,7 @@ data class AddIncomeUiState(
     val showDiscardDialog: Boolean = false,
     val errorMessage: String? = null,
     val isSaveEnabled: Boolean = false,
+    val privacyModeEnabled: Boolean = false,
 )
 
 sealed interface AddIncomeEvent {

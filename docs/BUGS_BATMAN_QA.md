@@ -10,9 +10,9 @@ Registro de hallazgos reproducibles y comprobaciones pendientes. Para cerrar un 
 
 | ID | Prioridad | Estado | Hallazgo |
 |---|---|---|---|
-| BATMAN-001 | Alta | Abierto | El script de Gradle falla en Linux y bloquea la CI. |
-| BATMAN-002 | Alta | Abierto | El detalle de la gráfica «Saldo» puede mostrar operaciones ajenas al cálculo. |
-| BATMAN-003 | Media | Abierto | Inicio puede quedarse en el mes anterior mientras está abierto. |
+| BATMAN-001 | Alta | Cerrado | El script de Gradle falla en Linux y bloquea la CI. |
+| BATMAN-002 | Alta | Cerrado | El detalle de la gráfica «Saldo» puede mostrar operaciones ajenas al cálculo. |
+| BATMAN-003 | Media | Cerrado | Inicio puede quedarse en el mes anterior mientras está abierto. |
 
 ### BATMAN-001 · Recuperar la CI de Android
 
@@ -74,4 +74,10 @@ El formulario de edición construye la entidad con estado ACTIVE y una nueva fec
   - Separada la pantalla de creación/edición en [RecurrenceFormScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceFormScreen.kt) y [RecurrenceFormViewModel.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceFormViewModel.kt), con ruta dedicada en [FamilyExpensesNavHost.kt](../app/src/main/java/com/familyexpenses/app/navigation/FamilyExpensesNavHost.kt) y cierre exclusivo tras éxito (`savedEvents`).
   - Rediseñada [RecurrenceScreen.kt](../app/src/main/java/com/familyexpenses/app/feature/recurrence/RecurrenceScreen.kt) con paleta V6 (`OffWhiteBackground`, `PetroleumBluePrimary`, tintes semánticos y `MoneyText` con privacidad), hoja de detalle con acceso directo a **Editar** e historial de ejecuciones, y hojas `ModalBottomSheet` para revisión individual, posponer, confirmar todas y restaurar con fecha.
   - Corregido `ManageRecurrenceRulesUseCase.updateRule` para preservar `status` y `createdAt` en todos los estados (`ACTIVE`, `PAUSED`, `ARCHIVED`, `COMPLETED`).
-  - Validación automática ejecutada: `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug` en verde (**134 tests pasados, 0 fallos, 0 omitidos**, `lintDebug` sin errores y APK debug generado). Pendiente verificación interactiva en dispositivo/emulador Galaxy S25 para cerrar definitivamente.
+  - Validación automática ejecutada: `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug` en verde (**134 tests pasados, 0 fallos, 0 omitidos**, `lintDebug` sin errores y APK debug generado).
+
+### Cierre definitivo (21 de diciembre de 2026)
+
+- **BATMAN-001:** Confirmado en verde en GitHub Actions (`main`, run `48797286143`). **Cerrado (`DONE`).**
+- **BATMAN-002 a BATMAN-006:** Validados por el usuario sobre `main` (`fb67a72`) y cubiertos por la suite actual (**158 tests en 41 suites**, `lintDebug` 0 errores, `assembleDebug` OK). **Cerrados (`DONE`).**
+

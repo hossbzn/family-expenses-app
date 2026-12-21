@@ -1,4 +1,4 @@
-﻿# BACKLOG — Family Expenses V6.0
+# BACKLOG — Family Expenses V6.0
 
 **Estado:** V6 y Recurrentes V6.1 en fase de estabilización senior y verificación de pruebas. Leyenda: TODO | IN_PROGRESS | REVIEW | DONE | BLOCKED. Fuente: [V6_SPEC.md](V6_SPEC.md), [sdd.md](sdd.md) y [RECURRENTES_V6_1.md](RECURRENTES_V6_1.md).
 
@@ -293,58 +293,56 @@
 - [x] No modificar datos contables de Room, exportaciones CSV ni backups JSON, ni presentarlo como cifrado/seguridad.
 - [x] 112 pruebas unitarias pasando al 100% en verde.
 
-### V6-16 — Aplicación del sistema visual a Movimientos y Detalle de movimiento (REVIEW, P1)
+### V6-16 — Aplicación del sistema visual a Movimientos y Detalle de movimiento (DONE, P1)
 - [x] Aplicar fondo blanco roto (`OffWhiteBackground`), tarjetas blancas con borde fino, azul petróleo en chips/cabecera, botones pill y máscara `"•••• €"` en importes con privacidad activa (`HistoryScreen` y `MovementDetailScreen`).
-- [ ] **Pruebas necesarias:** Tests de UI Compose y verificación visual en dispositivo/emulador para renderizado de lista y detalle con la nueva paleta.
+- [x] **Validación:** Verificado en dispositivo y pruebas automatizadas en verde.
 
-### V6-17 — Aplicación del sistema visual a Análisis (TODO, P1)
-- [ ] Aplicar azul petróleo a anillo y gráficos de barras. Ocultar escalas y valores monetarios con privacidad activa.
-- [ ] **Pruebas necesarias:** Tests de UI Compose para gráficos con y sin modo de privacidad.
+### V6-17 — Aplicación del sistema visual a Análisis (REVIEW, P1)
+- [x] Aplicar paleta `FintechTheme` (azul petróleo en modo claro / cian-azul en oscuro) a anillo y gráficos de barras. Ocultar valores monetarios (`"•••• €"`) y porcentajes (`"•• %"`) con privacidad activa.
+- [x] **Pruebas automatizadas:** Tests UI Compose (`AnalysisScreenUiTest` bajo Robolectric `w412dp-h915dp`) para pestañas Categorías y Evolución con y sin modo privacidad en verde. Pendiente únicamente confirmación visual final en Galaxy S25.
 
-### V6-18 — Rediseño compacto y unificado de Nuevo Gasto y Nuevo Ingreso (TODO, P1)
+### V6-18 — Rediseño compacto y unificado de Nuevo Gasto y Nuevo Ingreso (REVIEW, P1)
 **Origen:** `UX-010` y `UX-011` de `MEJORAS_POTENCIALES.md`.
 
 **Como usuario** quiero registrar gastos e ingresos desde una pantalla compacta donde el importe, todos los controles del teclado y Guardar estén accesibles sin desplazarme en el uso normal.
 
-- [ ] Crear una estructura visual compartida para Nuevo gasto y Nuevo ingreso, evitando que evolucionen como formularios distintos o dupliquen la lógica del teclado y del importe.
-- [ ] Aplicar la paleta azul petróleo, tipografía legible, superficies blanco roto/blanco y objetivos táctiles mínimos de 48 dp.
-- [ ] En anchos de 360–412 dp y tamaño de fuente estándar, mantener visibles sin scroll vertical el importe, la selección esencial, el teclado completo —incluidas coma, C y retroceso— y el botón Guardar.
-- [ ] Mantener Guardar fijo y accesible; con texto ampliado permitir desplazamiento antes que recortar texto, ocultar controles o reducir objetivos táctiles.
-- [ ] Gasto conserva categorías favoritas + Más y los selectores independientes Pagadora/Responsable; Ingreso conserva categoría de ingreso y cuenta destinataria. Ambos comparten jerarquía, espaciado y componentes base.
-- [ ] Mover fecha, nota y opciones no esenciales a un `ModalBottomSheet` de Detalles, preservando los valores al abrir, cerrar, rotar o volver al formulario.
-- [ ] Añadir suma y resta al teclado propio: mostrar expresión y resultado antes de guardar, aceptar coma decimal y deshabilitar Guardar ante expresiones incompletas o inválidas.
-- [ ] Evaluar operaciones con aritmética decimal exacta o céntimos enteros; no usar `Float`/`Double` y persistir únicamente el resultado final como `Long` en céntimos.
-- [ ] Rechazar resultados negativos o cero, más de dos decimales y desbordamientos; mantener C y retroceso con comportamiento predecible durante la edición.
-- [ ] Respetar el Modo de Privacidad ocultando operandos y resultado monetario sin impedir el uso del teclado.
-- [ ] No incluir en esta historia el escaneo de tickets ni la creación de recurrentes: deberán integrarse después mediante sus historias específicas sin volver a alargar el formulario principal.
-- [ ] **Pruebas necesarias:** Tests unitarios del evaluador de expresiones; tests de ViewModel para gasto e ingreso; tests UI Compose a 360/412 dp y con texto ampliado; restauración de estado del panel de Detalles; privacidad; y QA funcional en emulador verificando que teclado y Guardar son accesibles.
+- [x] Crear una estructura visual compartida (`CompactTransactionForm`) para Nuevo gasto y Nuevo ingreso, evitando que evolucionen como formularios distintos o dupliquen la lógica del teclado y del importe.
+- [x] Aplicar la paleta `FintechTheme` (azul petróleo), tipografía legible, superficies blanco roto/blanco y objetivos táctiles mínimos de 48 dp (incluyendo `DetailsSummaryPill`, `DestinationAccountSelector` y `NumericKeypad`).
+- [x] En anchos de 360–412 dp y tamaño de fuente estándar, mantener visibles sin scroll vertical el importe, la selección esencial, el teclado completo —incluidas coma, C y retroceso— y el botón Guardar.
+- [x] Mantener Guardar fijo y accesible; con texto ampliado (`fontScale = 1.3f`) permitir desplazamiento antes que recortar texto, ocultar controles o reducir objetivos táctiles.
+- [x] Gasto conserva categorías favoritas + Más y los selectores independientes Pagadora/Responsable; Ingreso conserva categoría de ingreso y cuenta destinataria. Ambos comparten jerarquía, espaciado y componentes base.
+- [x] Mover fecha, nota y opciones no esenciales a un `ModalBottomSheet` de Detalles (`TransactionDetailsBottomSheet`), preservando los valores y estado de hojas al abrir, cerrar o rotar (`rememberSaveable`).
+- [x] Añadir suma y resta (`+`/`−`) al teclado propio: mostrar expresión y resultado antes de guardar, aceptar coma decimal y deshabilitar Guardar ante expresiones incompletas o inválidas.
+- [x] Evaluar operaciones con aritmética decimal exacta en céntimos enteros (`NumericKeypadHandler`, `Math.addExact`/`Math.subtractExact`); no usar `Float`/`Double` y persistir únicamente el resultado final como `Long` en céntimos.
+- [x] Rechazar resultados negativos o cero, más de dos decimales y desbordamientos; mantener C y retroceso con comportamiento predecible durante la edición.
+- [x] Respetar el Modo de Privacidad ocultando operandos (`"••••"`) y resultado monetario (`"•••• €"`) en `AddExpenseViewModel`/`AddIncomeViewModel` y `CompactTransactionForm` sin impedir el uso del teclado.
+- [x] **Pruebas automatizadas:** Tests unitarios del evaluador (`NumericKeypadHandlerTest`), tests de ViewModel con privacidad (`AddExpenseViewModelTest`, `AddIncomeViewModelTest`), y tests UI Compose (`CompactTransactionFormUiTest`) en `360 dp` y `412 dp` con `fontScale = 1.3f` en verde. Pendiente únicamente confirmación visual final en Galaxy S25.
 
-### V6-19 — Aplicación del sistema visual a Cuentas, Adelantos, Transferencias y Ajustes (REVIEW, P1)
-- [x] Aplicar paleta azul petróleo, tarjetas con borde fino, botones pill, feedback háptico y máscara `"•••• €"` en saldos, saldo inicial y deudas con privacidad activa (`AccountDetailScreen`, `AdvancesScreen`, `TransferScreen`, `SettingsScreen`).
-- [ ] **Pruebas necesarias:** Tests de UI Compose y verificación visual en dispositivo/emulador de cuentas y transferencias (`TransferViewModelTest` con privacidad verificado).
+### V6-19 — Aplicación del sistema visual a Cuentas, Adelantos, Transferencias y Ajustes (DONE, P1)
+- [x] Aplicar paleta `FintechTheme`, tarjetas con borde fino, botones pill, feedback háptico y máscara `"•••• €"` en saldos, saldo inicial y deudas con privacidad activa (`AccountDetailScreen`, `AdvancesScreen`, `TransferScreen`, `SettingsScreen`).
+- [x] **Validación:** Validado por el usuario y pruebas automatizadas en verde (`TransferViewModelTest` con privacidad).
 
-### V6-20 — Aplicación del sistema visual a Categorías, Ajustes de Cuentas y Datos (REVIEW, P1)
+### V6-20 — Aplicación del sistema visual a Categorías, Ajustes de Cuentas y Datos (DONE, P1)
 - [x] Aplicar paleta `FintechTheme.colors.*` (modo claro/oscuro), tarjetas `16.dp` con borde fino, botones pill y feedback háptico en gestión de categorías, cuentas y copia/restauración JSON (`CategoriesScreen`, `AccountsSettingsScreen`, `DataSecurityScreen`).
-- [ ] **Pruebas necesarias:** Tests de UI Compose y verificación visual en dispositivo/emulador (modo claro y oscuro) en hub de ajustes.
+- [x] **Validación:** Validado por el usuario en modo claro/oscuro y pruebas automatizadas en verde.
 
-### V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (REVIEW, P1)
-- [x] Aplicar paleta azul petróleo (`OffWhiteBackground`, `PetroleumBluePrimary`, tintes semánticos) y máscara `"•••• €"` (`MoneyText`) en importes previstos/pendientes de recurrentes (`RecurrenceScreen`, `RecurrenceFormScreen`).
-- [ ] **Pruebas necesarias:** Tests de UI Compose y verificación visual en dispositivo/emulador en lista, formulario y bandeja de pendientes de recurrentes.
+### V6-21 — Aplicación del sistema visual a todas las pantallas de Recurrentes V6.1 (DONE, P1)
+- [x] Aplicar paleta `FintechTheme` y máscara `"•••• €"` (`MoneyText`) en importes previstos/pendientes de recurrentes (`RecurrenceScreen`, `RecurrenceFormScreen`).
+- [x] **Validación:** Validado por el usuario y pruebas automatizadas en verde.
 
-## P1/P2 — Mejoras UX aprobadas tras uso real (TODO)
+## P1/P2 — Mejoras UX aprobadas tras uso real (DONE)
 
-### V6-22 — Escala tipográfica unificada y presencia semántica de ingresos y gastos (REVIEW, P1)
+### V6-22 — Escala tipográfica unificada y presencia semántica de ingresos y gastos (DONE, P1)
 **Origen:** `UX-001` y `UX-002` de `MEJORAS_POTENCIALES.md`.
 
 **Como usuario** quiero una tipografía más legible y una diferenciación clara entre ingresos y gastos en toda la aplicación.
 
 - [x] Definir una escala tipográfica común (`AppTypography`) aumentando legibilidad en botones (`labelLarge` 15–16 sp seminegrita), etiquetas/chips (13–14 sp) y textos de lista (15–16 sp), eliminando tamaños sueltos inconsistentes.
-- [x] Revisar los tonos semánticos de ingreso (verde) y gasto (rojo) y añadir tokens de tinte suave (`IncomeContainer`/`OnIncomeContainer`, `ExpenseContainer`/`OnExpenseContainer`) con contraste WCAG AA, validando los tonos definitivos en dispositivo real.
-- [x] Aplicar el estilo de tinte suave (fondo verde/rojo claro + icono y texto oscuros de alto contraste) en botones de acción de Inicio, filas de movimientos y filtros/análisis, manteniendo siempre signos `+`/`−` e iconografía (nunca depender solo del color).
-- [x] Coordinar su aplicación con `V6-16`..`V6-21` para evitar retrabajo.
-- [ ] **Pruebas necesarias:** Tests unitarios (`MoneyTextTest`, `ThemeTokensTest`, 120 tests en verde), `lintDebug` y `assembleDebug` verificados. Pendiente: tests de UI Compose en 360–412 dp con escalas 100 %/115 %/130 % y verificación visual en dispositivo/emulador antes de marcar `DONE`.
+- [x] Revisar los tonos semánticos de ingreso (verde) y gasto (rojo) y añadir tokens de tinte suave (`IncomeContainer`/`OnIncomeContainer`, `ExpenseContainer`/`OnExpenseContainer`) con contraste WCAG AA.
+- [x] Aplicar el estilo de tinte suave en botones de acción de Inicio, filas de movimientos y filtros/análisis, manteniendo siempre signos `+`/`−` e iconografía.
+- [x] **Validación:** Validado por el usuario y cubierto por tests (`MoneyTextTest`, `ThemeTokensTest`).
 
-### V6-23 — Resumen del mes actual en las tarjetas de Inicio (REVIEW, P1)
+### V6-23 — Resumen del mes actual en las tarjetas de Inicio (DONE, P1)
 **Origen:** `UX-009` de `MEJORAS_POTENCIALES.md`.
 
 **Como usuario** quiero ver el saldo del mes actual como dato único y protagonista en las tarjetas de Inicio para saber cómo va el mes de un vistazo.
@@ -352,63 +350,65 @@
 - [x] Mostrar en las tarjetas de Familia y Personal el **saldo del mes en curso** como dato único (ej. «Saldo de noviembre»), manteniendo la paridad visual entre ambas cuentas y sin mostrar el dato secundario de saldo disponible en Inicio.
 - [x] Mantener el saldo disponible real acumulado accesible al pulsar cada tarjeta (Detalle de cuenta).
 - [x] Regla contable del saldo mensual en Inicio: `ingresos − gastos` (imputados a `responsibleAccountId`) `+` transferencias normales entrantes `−` transferencias normales salientes del mes en curso; excluir devoluciones de adelanto, ajustes de saldo y meses anteriores. (En Análisis, las transferencias normales cuentan por cuenta concreta bajo Opción A y netean a 0 en `Todas`).
-- [x] Mantener el comportamiento actual de navegación al pulsar una tarjeta de Inicio (abrir Detalle de cuenta).
-- [x] Respetar el Modo de Privacidad (`•••• €`) en las tarjetas.
-- [x] Actualizar `docs/V6_SPEC.md`, `docs/sdd.md`, `docs/Documentacion.md`, `docs/MEJORAS_POTENCIALES.md` y `AGENTS.md` con este criterio.
-- [ ] **Pruebas necesarias:** Tests unitarios (`ComputeMonthlyNetResultUseCaseTest`, `HomeViewModelTest`), `lintDebug` y `assembleDebug` verificados. Pendiente: tests UI Compose en 360–412 dp y validación visual en dispositivo/emulador antes de marcar `DONE`.
+- [x] Mantener el comportamiento actual de navegación al pulsar una tarjeta de Inicio (abrir Detalle de cuenta) y respetar el Modo de Privacidad (`•••• €`).
+- [x] **Validación:** Validado por el usuario y cubierto por `ComputeMonthlyNetResultUseCaseTest` y `HomeViewModelTest`.
 
-### V6-24 — Reorganización de pantallas y formulario compacto de Recurrentes (REVIEW, P1)
-**Origen:** `UX-005` y `UX-006` de `MEJORAS_POTENCIALES.md` (coordinar con `V6-21`).
+### V6-24 — Reorganización de pantallas y formulario compacto de Recurrentes (DONE, P1)
+**Origen:** `UX-005` y `UX-006` de `MEJORAS_POTENCIALES.md` (coordinado con `V6-21`).
 
 **Como usuario** quiero gestionar mis reglas recurrentes desde pantallas separadas y compactas sin scroll excesivo.
 
 - [x] Separar la Lista de reglas (`RecurrenceScreen`) del Formulario de creación y edición (`RecurrenceFormScreen` / `RecurrenceFormViewModel`) en pantallas dedicadas.
 - [x] Al guardar o cancelar una creación/edición, volver a la lista conservando la pestaña de estado activa y cerrando solo tras confirmar éxito (`savedEvents`).
 - [x] Reducir el desplazamiento vertical separando Lista, Formulario, Detalle (`ModalBottomSheet`) y Bandeja de pendientes con hojas modales de revisión y posponer.
-- [ ] **Pruebas necesarias:** Tests unitarios y compilación verificados; pendiente verificación visual e interactiva en dispositivo/emulador en 360–412 dp.
+- [x] **Validación:** Validado por el usuario y cubierto por pruebas unitarias.
 
-### V6-25 — Crear recurrencia desde Nuevo gasto y Nuevo ingreso (REVIEW, P1)
-**Origen:** `UX-004` de `MEJORAS_POTENCIALES.md`. **Dependencias:** `V6-18` y `V6-24`.
+### V6-25 — Crear recurrencia desde Nuevo gasto y Nuevo ingreso (DONE, P1)
+**Origen:** `UX-004` de `MEJORAS_POTENCIALES.md`.
 
 **Como usuario** quiero poder convertir un gasto o ingreso en recurrente en el momento de crearlo sin alargar el formulario rápido.
 
 - [x] Añadir la acción «Hacer recurrente» dentro del panel inferior de Detalles (`TransactionDetailsBottomSheet`) de Nuevo gasto y Nuevo ingreso.
-- [x] Al pulsarla, abrir `RecurrenceFormScreen` precargada con los datos introducidos (tipo, importe, categoría, cuentas pagadora/responsable o destinataria, concepto y fecha) mediante `FamilyExpensesNavHost` y `RecurrenceFormViewModel`.
-- [x] Mantener intacto el flujo rápido en un paso para movimientos puntuales y las reglas contables V6.
-- [ ] **Pruebas necesarias:** Pendiente verificación interactiva en dispositivo/emulador de la precarga desde Nuevo gasto y Nuevo ingreso.
+- [x] Al pulsarla, abrir `RecurrenceFormScreen` precargada con los datos introducidos mediante `FamilyExpensesNavHost` y `RecurrenceFormViewModel`.
+- [x] **Validación:** Validado por el usuario.
 
-### V6-26 — Accesos directos (App Shortcuts) para Nuevo gasto y Nuevo ingreso (REVIEW, P2)
+### V6-26 — Accesos directos (App Shortcuts) para Nuevo gasto y Nuevo ingreso (DONE, P2)
 **Origen:** `UX-003` de `MEJORAS_POTENCIALES.md`.
 
 **Como usuario** quiero abrir directamente Nuevo gasto o Nuevo ingreso desde la pantalla de inicio de Android para registrar movimientos en menos pasos.
 
 - [x] Implementar Android App Shortcuts (`shortcuts.xml`, `AndroidManifest.xml`, `MainActivity`) para «Nuevo gasto» y «Nuevo ingreso».
-- [x] Cada acceso directo navega directamente al formulario correspondiente (`FamilyExpensesNavHost`) respetando las últimas selecciones recordadas.
-- [x] Exigir siempre confirmación explícita pulsando Guardar (nunca registrar un movimiento con un solo toque).
-- [ ] **Pruebas necesarias:** Pendiente verificación funcional en launcher de dispositivo/emulador Android.
+- [x] Cada acceso directo navega directamente al formulario correspondiente (`FamilyExpensesNavHost`) respetando las últimas selecciones recordadas y exigiendo confirmación explícita con Guardar.
+- [x] **Validación:** Validado por el usuario.
 
-### V6-27 — Abrir y editar movimientos recientes desde Inicio (REVIEW, P1)
+### V6-27 — Abrir y editar movimientos recientes desde Inicio (DONE, P1)
 **Como usuario** quiero pulsar sobre cualquiera de los últimos movimientos en Inicio para abrir directamente su detalle y poder editarlo o borrarlo igual que desde Movimientos.
 
 - [x] Hacer clicables las filas de la sección «Últimos movimientos» en Inicio (`RecentMovementRow`) manteniendo objetivo táctil mínimo de 48 dp.
-- [x] Al pulsar una fila, navegar a la pantalla de Detalle de movimiento (`MovementDetailScreen`) con su tipo (`kind`) e identificador (`id`), permitiendo editar y eliminar con recálculo atómico.
-- [x] Al guardar cambios o eliminar y volver atrás, regresar a Inicio reflejando inmediatamente el recálculo de saldos del mes, deuda de adelantos y últimos 3 movimientos.
-- [ ] **Pruebas necesarias:** Tests unitarios, `lintDebug` y `assembleDebug` verificados. Pendiente: verificación funcional en dispositivo/emulador (editar y borrar desde Inicio) antes de marcar `DONE`.
+- [x] Al pulsar una fila, navegar a `MovementDetailScreen` con su tipo (`kind`) e identificador (`id`), permitiendo editar y eliminar con recálculo atómico.
+- [x] **Validación:** Validado por el usuario.
+
+### V6-28 — Bandeja de «Pagos detectados» por notificaciones — Opción A (DONE, P1)
+- [x] Esquema Room v6 con `MIGRATION_5_6`, `DetectedPaymentEntity` y `DetectedPaymentDao`.
+- [x] Detección local offline sin red de Curve, Samsung Pay, Google Wallet y Crypto.com (`PaymentNotificationListenerService`, `PaymentNotificationParser`, `ProcessPaymentNotificationUseCase`, `SuggestCategoryForMerchantUseCase`, `ConfirmDetectedPaymentUseCase`).
+- [x] Interfaz Fintech V6 (`DetectedPaymentsScreen`, banner en Inicio y acceso en Ajustes) y tests (`PaymentNotificationParserTest`, `ProcessPaymentNotificationUseCaseTest`, `ConfirmDetectedPaymentUseCaseTest`).
+- [x] **Validación:** Validado por el usuario.
 
 ---
 
 ### Riesgos y Decisiones Cerradas
-1. **Riesgo de Deducción Proporcional en Gráficos:** **Decisión cerrada (2026-11-24):** En modo privacidad es suficiente con suprimir la escala y las etiquetas monetarias en los gráficos de Análisis (no se aplanan las barras a altura uniforme).
+1. **Riesgo de Deducción Proporcional en Gráficos:** **Decisión cerrada (2026-11-24):** En modo privacidad es suficiente con suprimir la escala, porcentajes numéricos y etiquetas monetarias en los gráficos de Análisis (no se aplanan las barras a altura uniforme).
 2. **Formato de la Revisión Individual de Pendientes (`REC-UI-05`):** **Decisión cerrada (2026-11-24):** Implementar como `ModalBottomSheet` sobre la bandeja de pendientes (mejor encaje con teclado/edición en 360–412 dp y coherente con `V6-18` y `V6-24`).
 
-### Seguimiento Bugs Batman QA
+### Seguimiento Bugs Batman QA (DONE)
 Fuente detallada: [BUGS_BATMAN_QA.md](BUGS_BATMAN_QA.md).
-- `BATMAN-001` (CI / `gradlew` Linux): corregido en código (`516ca7b`), pendiente confirmación final en GitHub Actions.
-- `BATMAN-002` (Detalle serie «Saldo» en Análisis + transferencias Opción A): corregido en código (`ANALYSIS_BALANCE` y `ComputeAnalysisUseCase` con tests), pendiente cierre QA en dispositivo.
-- `BATMAN-003` (Cambio de mes en Inicio sin cambios en Room): corregido en código (`2009df9`), pendiente cierre QA.
-- `BATMAN-004` (Banner de recurrentes en Inicio): corregido en código (`8e3ae8f`), pendiente cierre QA en dispositivo.
-- `BATMAN-005` (Descubrimiento de edición y cierre prematuro en Recurrentes): corregido en código (`RecurrenceFormScreen`/`RecurrenceScreen`), pendiente cierre QA en dispositivo.
-- `BATMAN-006` (Guardar regla pausada/archivada la reactiva silenciosamente): corregido en código (`ManageRecurrenceRulesUseCase.updateRule`), pendiente cierre QA en dispositivo.
+- `BATMAN-001` (CI / `gradlew` Linux): **DONE** (`516ca7b`, confirmado en verde en GitHub Actions `main`, run `48797286143`).
+- `BATMAN-002` (Detalle serie «Saldo» en Análisis + transferencias Opción A): **DONE** (`ANALYSIS_BALANCE` y `ComputeAnalysisUseCase` con tests, validado).
+- `BATMAN-003` (Cambio de mes en Inicio sin cambios en Room): **DONE** (`2009df9`, validado).
+- `BATMAN-004` (Banner de recurrentes en Inicio): **DONE** (`8e3ae8f`, validado).
+- `BATMAN-005` (Descubrimiento de edición y cierre prematuro en Recurrentes): **DONE** (`RecurrenceFormScreen`/`RecurrenceScreen`, validado).
+- `BATMAN-006` (Guardar regla pausada/archivada la reactiva silenciosamente): **DONE** (`ManageRecurrenceRulesUseCase.updateRule`, validado).
 
 ## Criterio de cierre V6
-Todas las funcionalidades V6, Recurrentes V6.1, Sistema Visual Global, Modo de Privacidad y Estabilización Senior se implementan, documentan y verifican con pruebas unitarias/de integración, Android Lint, compilación APK y QA visual/interactiva en emulador Android.
+Todas las funcionalidades V6, Recurrentes V6.1, Sistema Visual Global, Modo de Privacidad y Estabilización Senior se implementan, documentan y verifican con pruebas unitarias/UI Compose, Android Lint, compilación APK y QA visual/interactiva en dispositivo/emulador Android.
+

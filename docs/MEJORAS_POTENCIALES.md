@@ -32,6 +32,8 @@ Este documento recoge observaciones surgidas del uso real de Family Expenses ant
 | UX-009 | Inicio | Mostrar el resumen del mes actual como información principal | Alta | MOVIDA_A_BACKLOG (`V6-23`) |
 | UX-010 | Entrada de importes | Permitir sumas y restas en el teclado de importe | Alta | MOVIDA_A_BACKLOG (`V6-18`) |
 | UX-011 | Registro de movimientos | Rediseñar y unificar Nuevo gasto y Nuevo ingreso para pantallas compactas | Alta | MOVIDA_A_BACKLOG (`V6-18`) |
+| UX-012 | Inicio | Evitar scroll/estiramiento innecesario en la pantalla de bienvenida cuando todo cabe en pantalla | Alta | IMPLEMENTADA (REVIEW) |
+| UX-013 | Registro de movimientos | Anclar el teclado numérico encima de «Guardar» eliminando el hueco vacío inferior en Nuevo gasto e Ingreso | Alta | IMPLEMENTADA (REVIEW) |
 
 ## Observaciones registradas
 
@@ -147,6 +149,26 @@ Este documento recoge observaciones surgidas del uso real de Family Expenses ant
 - **Accesibilidad:** Guardar debe permanecer accesible. Con texto ampliado se permitirá scroll antes que recortar etiquetas, ocultar controles o reducir las áreas táctiles.
 - **Alcance:** El escaneo de tickets (`UX-007`) y el acceso a recurrentes (`UX-004`) continúan como mejoras separadas; deberán integrarse posteriormente sin romper la estructura compacta.
 - **Backlog:** Los criterios de aceptación y pruebas quedan definidos en `V6-18` de `BACKLOG.md`.
+
+### UX-012 — Evitar scroll innecesario en la pantalla de Inicio
+
+- **Fecha:** 2026-12-21
+- **Área:** Inicio (`HomeScreen.kt`)
+- **Contexto:** Uso real en Galaxy S25 (modo oscuro, sin banners adicionales activos).
+- **Observación:** Todo el contenido (tarjetas Familia/Personal, Adelantos y Últimos 3 movimientos) cabe holgadamente en pantalla, pero el contenedor `verticalScroll` provoca un scroll/estiramiento innecesario que agrupa los bloques al tocar o deslizar.
+- **Comportamiento deseado:** En vista estándar donde todo cabe en pantalla, desactivar el scroll/overscroll (`enabled = scrollState.maxValue > 0` y ajuste fino de espaciados) para que la pantalla se sienta fija y sólida; conservar scroll únicamente cuando el contenido realmente desborde (p. ej. con banners de pendientes/pagos detectados o fuente ampliada).
+- **Frecuencia:** Siempre.
+- **Estado:** `IMPLEMENTADA (REVIEW)` — implementado en `HomeScreen.kt` (`verticalScroll(..., enabled = scrollState.maxValue > 0)`, espaciados ajustados y sin `Spacer` sobrante).
+
+### UX-013 — Anclar el teclado numérico encima del botón Guardar en Nuevo gasto y Nuevo ingreso
+
+- **Fecha:** 2026-12-21
+- **Área:** Registro de movimientos (`CompactTransactionForm.kt`)
+- **Contexto:** Uso real en Galaxy S25 en Nuevo gasto (aplica igual a Nuevo ingreso).
+- **Observación:** El teclado numérico queda demasiado arriba, dejando un espacio vacío de unos 2 dedos entre la última fila del teclado (`C`, `0`, `,`) y la barra inferior con el botón «Guardar gasto».
+- **Comportamiento deseado:** Anclar el teclado numérico en la parte inferior, justo encima del botón «Guardar» (aprovechando el espacio libre superior/intermedio para que el teclado quede a altura cómoda del pulgar), manteniendo desplazamiento accesible si se amplía la fuente del sistema.
+- **Frecuencia:** Siempre.
+- **Estado:** `IMPLEMENTADA (REVIEW)` — implementado en `CompactTransactionForm.kt` (`BoxWithConstraints` + `heightIn(min = minContentHeight)` + `Arrangement.SpaceBetween`) junto con la cuadrícula 2×4 de favoritas en `AddExpenseScreen.kt`.
 
 ## Plantilla para nuevas observaciones
 

@@ -72,11 +72,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.domain.model.HistoryItem
 import com.familyexpenses.app.domain.model.MovementKind
 import com.familyexpenses.app.ui.theme.FintechTheme
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -201,7 +203,7 @@ fun HomeScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Buenos días",
+                            text = greetingForHour(LocalTime.now().hour),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = colors.textPrimary,
                         )
@@ -330,9 +332,9 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .verticalScroll(scrollState, enabled = scrollState.maxValue > 0)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // 1. Tarjetas de saldo del mes actual: Familia y Personal con el mismo peso e igual jerarquía visual
             Row(
@@ -389,8 +391,6 @@ fun HomeScreen(
                 onMovementClick = onMovementClick,
                 onViewAllClick = onHistoryClick,
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
@@ -678,8 +678,8 @@ private fun RecentMovementRow(
         MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> colors.primary
     }
     val badgeIcon = when (item.kind) {
-        MovementKind.INCOME -> Icons.Default.Add
-        MovementKind.EXPENSE -> Icons.Default.Remove
+        MovementKind.INCOME -> item.categoryIcon?.takeIf { it.isNotBlank() }?.let(::resolveAppIcon) ?: Icons.Default.Add
+        MovementKind.EXPENSE -> item.categoryIcon?.takeIf { it.isNotBlank() }?.let(::resolveAppIcon) ?: Icons.Default.Remove
         MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> Icons.Default.SwapHoriz
     }
     val amountColor = when (item.kind) {
@@ -687,6 +687,20 @@ private fun RecentMovementRow(
         MovementKind.EXPENSE -> colors.onExpenseContainer
         MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> colors.textPrimary
     }
+    val titleText = item.note?.takeIf { it.isNotBlank() } ?: item.categoryName ?: when (item.kind) {
+        MovementKind.NORMAL_TRANSFER -> "Transferencia"
+        MovementKind.REIMBURSEMENT -> "Devolución"
+        else -> "Movimiento"
+    }
+    val categoryPart = item.categoryName?.takeIf { it.isNotBlank() && !it.equals(titleText, ignoreCase = true) }
+    val dateLabel = item.occurredAt.toRelativeDateText()
+    val accountPart = when {
+        item.isAdvance || item.kind == MovementKind.NORMAL_TRANSFER || item.kind == MovementKind.REIMBURSEMENT ->
+            "${item.payingAccountName} → ${item.responsibleAccountName}"
+        item.kind == MovementKind.EXPENSE -> item.responsibleAccountName
+        else -> item.payingAccountName
+    }
+    val subtitleText = listOfNotNull(categoryPart, dateLabel, accountPart).joinToString(" · ")
 
     Surface(
         onClick = onClick,
@@ -710,24 +724,22 @@ private fun RecentMovementRow(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = item.note ?: item.categoryName ?: when (item.kind) {
-                        MovementKind.NORMAL_TRANSFER -> "Transferencia"
-                        MovementKind.REIMBURSEMENT -> "Devolución"
-                        else -> "Movimiento"
-                    },
+                    text = titleText,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val dateLabel = item.occurredAt.toRelativeDateText()
-                val accountLabel = if (item.kind == MovementKind.EXPENSE) item.responsibleAccountName else item.payingAccountName
                 Text(
-                    text = "$dateLabel · $accountLabel",
+                    text = subtitleText,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             MoneyText(
                 amountMinor = item.amountMinor,
@@ -739,6 +751,12 @@ private fun RecentMovementRow(
             )
         }
     }
+}
+
+internal fun greetingForHour(hour: Int): String = when (hour) {
+    in 6..12 -> "Buenos días"
+    in 13..20 -> "Buenas tardes"
+    else -> "Buenas noches"
 }
 
 @Composable

@@ -31,6 +31,20 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-21 (b) — Pulido UX a partir de capturas reales en Galaxy S25 (`UX-012`, `UX-013`, Inicio y teclado)
+- **Rama:** `feat/ux-polish-home-keypad` (sobre `main` `c4070db`).
+- **Alcance implementado:**
+  1. **Inicio (`HomeScreen.kt`, `UX-012`):** Saludo dinámico según la hora local (`greetingForHour`: `Buenos días` 6–12 h, `Buenas tardes` 13–20 h, `Buenas noches` 21–5 h); scroll desactivado cuando todo el contenido cabe (`verticalScroll(scrollState, enabled = scrollState.maxValue > 0)`), espaciado ajustado y eliminado `Spacer` final; en `RecentMovementRow`, icono real de la categoría (`resolveAppIcon`), categoría visible cuando difiere del título y dirección `Pagadora → Responsable` para adelantos/transferencias/devoluciones.
+  2. **Iconos de categoría (`CategoryIcons.kt`):** Añadidos `child_care` («Niños») y `family_restroom` («Familia»).
+  3. **Nuevo Gasto / Nuevo Ingreso (`CompactTransactionForm.kt`, `UX-013`):** Anclado el bloque inferior (categorías, selectores de cuenta y teclado numérico) directamente encima del botón fijo «Guardar» mediante `BoxWithConstraints` + `heightIn(min = minContentHeight)` + `Arrangement.SpaceBetween`, manteniendo scroll solo en caso de desbordamiento (p. ej. fuente ampliada).
+  4. **Categorías, selectores y teclado (`AddExpenseScreen.kt`):** Sustituida la fila horizontal con recortes por una cuadrícula compacta 2×4 (7 favoritas + «Más», destacando «Más» si hay una no favorita seleccionada); añadidos chevrones (`KeyboardArrowDown`) en los selectores de cuenta y botón circular interactivo para intercambiar cuentas cuando difieren; teclas elevadas a `52 dp` y operadores `+`/`−` equilibrados a `24.sp` bold; limpieza de imports sin usar.
+  5. **Tests:** Añadido `HomeScreenUiTest` (saludo por hora y `RecentMovementRow` con categoría y adelanto) y ampliado `CompactTransactionFormUiTest` validando las 7 favoritas + «Más» + selectores + teclado + «Guardar» visibles a `360×780 dp` sin scroll.
+- **Validación automática (`./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon`):**
+  - `testDebugUnitTest`: **PASA** (**160 tests en 42 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings de código propio; solo 18 avisos informativos de dependencias/AGP).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 23 MB).
+- **Pendiente:** Verificación visual en Galaxy S25 y ejemplo anonimizado de notificación de Curve si se desea afinar el extractor de comercio en `PaymentNotificationParser.kt`.
+
 ### Iteración 2026-12-21 — Cierre documental de validación en dispositivo, `V6-17`, `V6-18`, `REV-006`, `REV-007` y tests UI Compose
 - **Rama:** `feat/v6-estabilizacion-cierre` (sobre `main` `fb67a72`).
 - **Alcance implementado:**

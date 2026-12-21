@@ -3,6 +3,7 @@ package com.familyexpenses.app.feature.expense
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -168,40 +169,55 @@ internal fun CompactTransactionForm(
             }
         },
     ) { innerPadding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(innerPadding),
         ) {
-            // 1. Display destacado de importe + chip compacto de detalles (fecha y nota)
-            MoneyInputDisplay(
-                displayAmount = displayAmount,
-                expressionSubtitle = expressionSubtitle,
-                accentColor = amountAccentColor,
-                isSaveEnabled = isSaveEnabled,
-                privacyModeEnabled = privacyModeEnabled,
-                occurredAt = occurredAt,
-                noteInput = noteInput,
-                onOpenDetails = { showDetailsSheet = true },
-            )
+            val minContentHeight = maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState, enabled = scrollState.maxValue > 0)
+                    .heightIn(min = minContentHeight)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                // 1. Display destacado de importe + chip compacto de detalles (fecha y nota)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MoneyInputDisplay(
+                        displayAmount = displayAmount,
+                        expressionSubtitle = expressionSubtitle,
+                        accentColor = amountAccentColor,
+                        isSaveEnabled = isSaveEnabled,
+                        privacyModeEnabled = privacyModeEnabled,
+                        occurredAt = occurredAt,
+                        noteInput = noteInput,
+                        onOpenDetails = { showDetailsSheet = true },
+                    )
+                }
 
-            // 2. Selector de categorías (slot específico de gasto o ingreso)
-            categoriesContent()
-
-            // 3. Selector de cuentas (dual en gasto, destinataria en ingreso)
-            accountSelectorContent()
-
-            // 4. Teclado numérico propio (coma, C, retroceso, 2 decimales, +/−)
-            NumericKeypad(
-                onDigit = onDigit,
-                onComma = onComma,
-                onClear = onClear,
-                onBackspace = onBackspace,
-                onOperator = onOperator,
-            )
+                // 2-4. Bloque inferior anclado justo encima del botón Guardar
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    categoriesContent()
+                    accountSelectorContent()
+                    NumericKeypad(
+                        onDigit = onDigit,
+                        onComma = onComma,
+                        onClear = onClear,
+                        onBackspace = onBackspace,
+                        onOperator = onOperator,
+                    )
+                }
+            }
         }
     }
 

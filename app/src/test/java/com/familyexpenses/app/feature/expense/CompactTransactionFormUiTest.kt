@@ -45,8 +45,13 @@ class CompactTransactionFormUiTest {
     )
 
     private val expenseCategories = listOf(
-        CategoryEntity(id = "cat-1", name = "Supermercado", type = CategoryType.EXPENSE, orderIndex = 1, isFavorite = true, favoritePosition = 1, createdAt = 0L),
-        CategoryEntity(id = "cat-2", name = "Hogar", type = CategoryType.EXPENSE, orderIndex = 2, isFavorite = true, favoritePosition = 2, createdAt = 0L),
+        CategoryEntity(id = "cat-1", name = "Supermercado", type = CategoryType.EXPENSE, orderIndex = 1, icon = "shopping_cart", isFavorite = true, favoritePosition = 1, createdAt = 0L),
+        CategoryEntity(id = "cat-2", name = "Hogar", type = CategoryType.EXPENSE, orderIndex = 2, icon = "home", isFavorite = true, favoritePosition = 2, createdAt = 0L),
+        CategoryEntity(id = "cat-3", name = "Transporte", type = CategoryType.EXPENSE, orderIndex = 3, icon = "directions_car", isFavorite = true, favoritePosition = 3, createdAt = 0L),
+        CategoryEntity(id = "cat-4", name = "Niños", type = CategoryType.EXPENSE, orderIndex = 4, icon = "child_care", isFavorite = true, favoritePosition = 4, createdAt = 0L),
+        CategoryEntity(id = "cat-5", name = "Salud", type = CategoryType.EXPENSE, orderIndex = 5, icon = "medical_services", isFavorite = true, favoritePosition = 5, createdAt = 0L),
+        CategoryEntity(id = "cat-6", name = "Ocio", type = CategoryType.EXPENSE, orderIndex = 6, icon = "sports_esports", isFavorite = true, favoritePosition = 6, createdAt = 0L),
+        CategoryEntity(id = "cat-7", name = "Facturas", type = CategoryType.EXPENSE, orderIndex = 7, icon = "receipt_long", isFavorite = true, favoritePosition = 7, createdAt = 0L),
     )
 
     private val incomeCategories = listOf(
@@ -104,6 +109,16 @@ class CompactTransactionFormUiTest {
         // Amount and expression subtitle are masked in privacy mode
         composeRule.onNodeWithTag("transaction_amount_display").assertTextEquals("•••• €")
         composeRule.onNodeWithTag("transaction_expression_subtitle").assertTextEquals("••••")
+
+        // All 7 favorite categories + Más are visible in the 2x4 grid without horizontal clipping
+        composeRule.onNodeWithText("Supermercado").assertIsDisplayed()
+        composeRule.onNodeWithText("Niños").assertIsDisplayed()
+        composeRule.onNodeWithText("Facturas").assertIsDisplayed()
+        composeRule.onNodeWithText("Más").assertIsDisplayed()
+
+        // Account selectors remain visible
+        composeRule.onNodeWithText("Pagado desde").assertIsDisplayed()
+        composeRule.onNodeWithText("Gasto de").assertIsDisplayed()
 
         // Keypad controls and Save button remain accessible and interactive
         composeRule.onNodeWithText("7").assertIsDisplayed().performClick()

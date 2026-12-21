@@ -6,7 +6,9 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Checkroom
+import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.Home
@@ -37,6 +39,8 @@ val AVAILABLE_CATEGORY_ICONS: List<IconOption> = listOf(
     IconOption("sports_esports", "Ocio"),
     IconOption("receipt_long", "Facturas"),
     IconOption("checkroom", "Ropa"),
+    IconOption("child_care", "Niños"),
+    IconOption("family_restroom", "Familia"),
     IconOption("school", "Educación"),
     IconOption("payments", "Pagos"),
     IconOption("savings", "Ahorro"),
@@ -60,6 +64,8 @@ fun resolveAppIcon(iconName: String): ImageVector = when (iconName) {
     "sports_esports" -> Icons.Default.SportsEsports
     "receipt_long" -> Icons.AutoMirrored.Filled.ReceiptLong
     "checkroom" -> Icons.Default.Checkroom
+    "child_care" -> Icons.Default.ChildCare
+    "family_restroom" -> Icons.Default.FamilyRestroom
     "school" -> Icons.Default.School
     "payments" -> Icons.Default.Payments
     "savings" -> Icons.Default.Savings

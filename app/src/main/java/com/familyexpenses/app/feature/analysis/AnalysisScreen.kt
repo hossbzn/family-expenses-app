@@ -85,8 +85,6 @@ import com.familyexpenses.app.domain.usecase.MovementAccountFilter
 import com.familyexpenses.app.domain.usecase.MovementPeriodFilter
 import com.familyexpenses.app.feature.expense.resolveCategoryIcon
 import com.familyexpenses.app.ui.theme.FintechTheme
-import java.text.NumberFormat
-import java.util.Currency
 import java.util.Locale
 import kotlin.math.abs
 
@@ -881,7 +879,7 @@ private fun CategoryRankingRow(
                         color = amountColor,
                     )
                     Text(
-                        text = String.format(Locale("es", "ES"), "%.1f %%", slice.percentage),
+                        text = if (privacyModeEnabled) "•• %" else String.format(Locale("es", "ES"), "%.1f %%", slice.percentage),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
@@ -1199,9 +1197,3 @@ private fun EvolutionBarColumn(
     }
 }
 
-private fun formatCurrency(minorAmount: Long): String {
-    val formatter = NumberFormat.getCurrencyInstance(Locale("es", "ES")).apply {
-        currency = Currency.getInstance("EUR")
-    }
-    return formatter.format(minorAmount / 100.0)
-}

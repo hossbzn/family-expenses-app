@@ -120,14 +120,14 @@ class AddExpenseViewModelTest {
     }
 
     private val fakePreferences = object : UserPreferencesRepository {
-        var privacyMode = false
+        private val privacyFlow = MutableStateFlow(false)
         private var notificationsFlag = true
         var lastPaying: String? = null
         var lastResponsible: String? = null
         var lastCategory: String? = null
 
-        override fun observePrivacyModeEnabled(): Flow<Boolean> = MutableStateFlow(privacyMode)
-        override fun setPrivacyModeEnabled(enabled: Boolean) { privacyMode = enabled }
+        override fun observePrivacyModeEnabled(): Flow<Boolean> = privacyFlow
+        override fun setPrivacyModeEnabled(enabled: Boolean) { privacyFlow.value = enabled }
         override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(notificationsFlag)
         override fun setNotificationsEnabled(enabled: Boolean) { notificationsFlag = enabled }
         override fun getLastNotifiedPendingFingerprint(): String = ""
@@ -313,5 +313,16 @@ class AddExpenseViewModelTest {
         assertEquals(groceriesCategory.id, fakePreferences.lastCategory)
 
         assertTrue(events.any { it is AddExpenseEvent.Saved && it.transactionId == created.id })
+    }
+
+    @Test
+    fun `uiState reflects privacyModeEnabled from preferences`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.privacyModeEnabled)
+
+        fakePreferences.setPrivacyModeEnabled(true)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.privacyModeEnabled)
     }
 }

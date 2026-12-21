@@ -52,8 +52,9 @@ class AddExpenseViewModel @Inject constructor(
         accountRepository.observeAccounts(),
         categoryRepository.observeFavoriteExpenseCategories(),
         categoryRepository.observeActiveCategoriesByType(CategoryType.EXPENSE),
+        preferencesRepository.observePrivacyModeEnabled(),
         inputState,
-    ) { accounts, favoriteCategories, allExpenseCategories, form ->
+    ) { accounts, favoriteCategories, allExpenseCategories, privacyEnabled, form ->
         val personalAccount = accounts.firstOrNull { it.type == AccountType.PERSONAL }
         val familyAccount = accounts.firstOrNull { it.type == AccountType.FAMILY }
 
@@ -107,6 +108,7 @@ class AddExpenseViewModel @Inject constructor(
             showDiscardDialog = form.showDiscardDialog,
             errorMessage = form.errorMessage,
             isSaveEnabled = evaluatedMinor != null && evaluatedMinor > 0L && activeCategoryId.isNotBlank() && !form.isSaving,
+            privacyModeEnabled = privacyEnabled,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -296,6 +298,7 @@ data class AddExpenseUiState(
     val showDiscardDialog: Boolean = false,
     val errorMessage: String? = null,
     val isSaveEnabled: Boolean = false,
+    val privacyModeEnabled: Boolean = false,
 )
 
 sealed interface AddExpenseEvent {

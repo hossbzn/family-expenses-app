@@ -65,7 +65,7 @@ object DatabaseModule {
             AppDatabase::class.java,
             "family-expenses.db",
         )
-            .fallbackToDestructiveMigrationFrom(1, 2, 3, 4)
+            .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2, 3, 4)
             .addMigrations(MIGRATION_5_6)
             .build()
 

@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import com.familyexpenses.app.BuildConfig
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -240,7 +241,7 @@ fun SettingsScreen(
                 SettingsRowCard(
                     icon = Icons.Default.Info,
                     title = "Acerca de",
-                    subtitle = "Family Expenses V6 · 100 % local y sin conexión",
+                    subtitle = "Family Expenses v${BuildConfig.VERSION_NAME} · 100 % local y sin conexión",
                     onClick = { showAboutDialog = true },
                 )
             }
@@ -256,7 +257,8 @@ fun SettingsScreen(
             title = { Text("Family Expenses V6") },
             text = {
                 Text(
-                    "Versión 6.0 (offline-first). Todos los movimientos, saldos reales de caja, " +
+                    "Versión ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE}, offline-first). " +
+                        "Todos los movimientos, saldos reales de caja, " +
                         "adelantos bidireccionales y copias de seguridad se almacenan únicamente en este dispositivo en SharedPreferences/SQLite local, " +
                         "sin nube, sin cuentas externas ni sincronización automática.",
                 )

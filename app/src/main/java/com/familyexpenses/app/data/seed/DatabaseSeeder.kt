@@ -3,6 +3,7 @@ package com.familyexpenses.app.data.seed
 import androidx.room.withTransaction
 import com.familyexpenses.app.core.model.AccountType
 import com.familyexpenses.app.core.model.CategoryType
+import com.familyexpenses.app.core.ui.suggestIconForCategoryName
 import com.familyexpenses.app.data.local.AppDatabase
 import com.familyexpenses.app.data.local.dao.AccountDao
 import com.familyexpenses.app.data.local.dao.CategoryDao
@@ -10,6 +11,7 @@ import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 @Singleton
 class DatabaseSeeder @Inject constructor(
@@ -164,6 +166,22 @@ class DatabaseSeeder @Inject constructor(
                     ),
                 )
             }
+
+            fixDefaultKidsCategoryIconsIfNeeded()
+        }
+    }
+
+    private suspend fun fixDefaultKidsCategoryIconsIfNeeded() {
+        val categoriesToFix = categoryDao.observeCategories().first()
+            .filter { category ->
+                category.type == CategoryType.EXPENSE &&
+                    category.icon == "shopping_cart" &&
+                    suggestIconForCategoryName(category.name, isIncome = false) == "child_care"
+            }
+            .map { it.copy(icon = "child_care") }
+
+        if (categoriesToFix.isNotEmpty()) {
+            categoryDao.upsertAll(categoriesToFix)
         }
     }
 

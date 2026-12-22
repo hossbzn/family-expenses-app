@@ -3,6 +3,7 @@ package com.familyexpenses.app.feature.categories
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.familyexpenses.app.core.model.CategoryType
+import com.familyexpenses.app.core.ui.suggestIconForCategoryName
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.data.repository.CategoryRepository
 import com.familyexpenses.app.domain.usecase.ManageCategoriesUseCase
@@ -21,6 +22,7 @@ data class CategoryEditorState(
     val editingCategoryId: String? = null,
     val nameInput: String = "",
     val iconInput: String = "category",
+    val iconManuallySelected: Boolean = false,
     val typeInput: CategoryType = CategoryType.EXPENSE,
     val isArchived: Boolean = false,
     val errorMessage: String? = null,
@@ -100,7 +102,8 @@ class CategoriesViewModel @Inject constructor(
                 editorState = CategoryEditorState(
                     editingCategoryId = null,
                     nameInput = "",
-                    iconInput = if (state.selectedTab == CategoryType.EXPENSE) "shopping_cart" else "payments",
+                    iconInput = if (state.selectedTab == CategoryType.EXPENSE) "category" else "payments",
+                    iconManuallySelected = false,
                     typeInput = state.selectedTab,
                 ),
             )
@@ -114,6 +117,7 @@ class CategoriesViewModel @Inject constructor(
                     editingCategoryId = category.id,
                     nameInput = category.name,
                     iconInput = category.icon,
+                    iconManuallySelected = true,
                     typeInput = category.type,
                     isArchived = category.isArchived,
                 ),
@@ -123,19 +127,47 @@ class CategoriesViewModel @Inject constructor(
 
     fun onEditorNameChanged(name: String) {
         localState.update { state ->
-            state.copy(editorState = state.editorState?.copy(nameInput = name, errorMessage = null))
+            val editor = state.editorState ?: return@update state
+            val updatedIcon = if (editor.editingCategoryId == null && !editor.iconManuallySelected) {
+                suggestIconForCategoryName(name, isIncome = editor.typeInput == CategoryType.INCOME)
+            } else {
+                editor.iconInput
+            }
+            state.copy(
+                editorState = editor.copy(
+                    nameInput = name,
+                    iconInput = updatedIcon,
+                    errorMessage = null,
+                ),
+            )
         }
     }
 
     fun onEditorIconSelected(icon: String) {
         localState.update { state ->
-            state.copy(editorState = state.editorState?.copy(iconInput = icon))
+            state.copy(
+                editorState = state.editorState?.copy(
+                    iconInput = icon,
+                    iconManuallySelected = true,
+                ),
+            )
         }
     }
 
     fun onEditorTypeSelected(type: CategoryType) {
         localState.update { state ->
-            state.copy(editorState = state.editorState?.copy(typeInput = type))
+            val editor = state.editorState ?: return@update state
+            val updatedIcon = if (editor.editingCategoryId == null && !editor.iconManuallySelected) {
+                suggestIconForCategoryName(editor.nameInput, isIncome = type == CategoryType.INCOME)
+            } else {
+                editor.iconInput
+            }
+            state.copy(
+                editorState = editor.copy(
+                    typeInput = type,
+                    iconInput = updatedIcon,
+                ),
+            )
         }
     }
 

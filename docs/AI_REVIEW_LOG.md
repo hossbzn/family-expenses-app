@@ -31,6 +31,26 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-22 — Parser real de notificaciones (Curve Pay, Samsung Wallet, Crypto.com) e iconos de categoría «Niños»
+- **Rama:** `fix/curve-parser-and-kids-icon` (sobre `main` `a22caeb`).
+- **Alcance implementado:**
+  1. **Parser de pagos (`PaymentNotificationParser.kt`):**
+     - Separadas palabras de rechazo estrictas (`HARD_NON_PURCHASE_KEYWORDS`) frente a `SOFT_REWARD_KEYWORDS` (`cashback`, `reward`), que ahora solo se descartan si no hay palabras de gasto (`gastad`, `spent`, `pagad`, `paid`, `compra`, `purchase`, `card transaction`). Esto evita descartar notificaciones reales de Crypto.com que incluyen el pie de rewards.
+     - Extracción del importe EUR priorizando `title` antes de `text` y `combined` (elige `€11.85` en el título en lugar de `€0.30` de rewards en el cuerpo).
+     - Ampliado `GENERIC_TITLES` y añadido `CARD_TITLE_REGEX` (p. ej. `Curve Pay`, `Curve Card`, `Pago de`).
+     - Añadidos patrones `AMOUNT_DASH_MERCHANT` (`11.85€ - Turris Caspe         Barcelona` → `Turris Caspe`) y `MERCHANT_BEFORE_AMOUNT` (`TURRIS CASPE 11,85 €` → `TURRIS CASPE`), más limpieza de sufijos de ciudad con espacios múltiples (`MULTI_SPACE`) y prefijos de agregador (`AGGREGATOR_PREFIX`, p. ej. `Crv*Turris Caspe` → `Turris Caspe`).
+  2. **Iconos de niños y auto-sugerencia (`CategoryIcons.kt`, `CategoriesViewModel.kt`, `CategoriesScreen.kt`, `AddExpenseViewModel.kt`, `DatabaseSeeder.kt`):**
+     - Añadidos iconos `child_friendly` («Carrito bebé») y `toys` («Juguetes») junto a `child_care` («Niños») y `family_restroom` («Familia»), y función `suggestIconForCategoryName`.
+     - Eliminado `shopping_cart` como icono por defecto al crear categorías de gasto (ahora usa `"category"` y sugiere automáticamente por nombre sin sobrescribir selecciones manuales ni categorías existentes al editar).
+     - Añadidas etiquetas bajo cada icono en el selector de `CategoryEditorDialog`.
+     - Corregidas de forma idempotente en `DatabaseSeeder.kt` las categorías de gasto existentes tipo «Niños» que tenían `shopping_cart`, pasándolas a `child_care` sin afectar a «Supermercado» ni a elecciones personalizadas.
+  3. **Tests:** Ampliado `PaymentNotificationParserTest` (+6 tests con formatos reales de la captura del S25), creado `CategoryIconsTest` (+2 tests) y ampliado `CategoriesViewModelTest` (+1 test de sugerencia y preservación manual).
+- **Validación automática (`./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon`):**
+  - `testDebugUnitTest`: **PASA** (**169 tests en 43 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings de código propio; solo 18 avisos informativos de dependencias/AGP).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 23 MB).
+- **Pendiente:** Verificación en Galaxy S25 con la próxima compra real y confirmación visual del icono de «Niños».
+
 ### Iteración 2026-12-21 (b) — Pulido UX a partir de capturas reales en Galaxy S25 (`UX-012`, `UX-013`, Inicio y teclado)
 - **Rama:** `feat/ux-polish-home-keypad` (sobre `main` `c4070db`).
 - **Alcance implementado:**

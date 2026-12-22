@@ -1,4 +1,4 @@
-﻿package com.familyexpenses.app.feature.categories
+package com.familyexpenses.app.feature.categories
 
 import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.compose.foundation.BorderStroke
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -58,8 +59,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.model.CategoryType
@@ -660,17 +663,32 @@ private fun CategoryEditorDialog(
                         val selected = option.key == editor.iconInput
                         Surface(
                             onClick = { onIconSelected(option.key) },
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier
+                                .widthIn(min = 64.dp)
+                                .heightIn(min = 56.dp),
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) FintechTheme.colors.primary else FintechTheme.colors.background,
                             border = BorderStroke(1.dp, if (selected) FintechTheme.colors.primary else FintechTheme.colors.outline),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
                                 Icon(
                                     imageVector = resolveAppIcon(option.key),
                                     contentDescription = option.label,
                                     tint = if (selected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
                                     modifier = Modifier.size(22.dp),
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = option.label,
+                                    fontSize = 10.sp,
+                                    color = if (selected) FintechTheme.colors.onPrimary else FintechTheme.colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                         }

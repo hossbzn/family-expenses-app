@@ -132,4 +132,24 @@ class CategoriesViewModelTest {
         assertEquals(CategoryType.INCOME, viewModel.uiState.value.selectedTab)
         assertEquals(2, viewModel.uiState.value.incomeCategories.size)
     }
+
+    @Test
+    fun `creating expense category defaults to category, auto-suggests child_care, and preserves manual icon`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+
+        viewModel.onTabSelected(CategoryType.EXPENSE)
+        viewModel.onOpenCreate()
+        advanceUntilIdle()
+        assertEquals("category", viewModel.uiState.value.editorState?.iconInput)
+
+        viewModel.onEditorNameChanged("Niños")
+        advanceUntilIdle()
+        assertEquals("child_care", viewModel.uiState.value.editorState?.iconInput)
+
+        viewModel.onEditorIconSelected("toys")
+        viewModel.onEditorNameChanged("Niños y colegio")
+        advanceUntilIdle()
+        assertEquals("toys", viewModel.uiState.value.editorState?.iconInput)
+    }
 }

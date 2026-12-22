@@ -11,7 +11,7 @@ data class ParsedPaymentNotification(
 
 object PaymentNotificationParser {
 
-    private val NON_PURCHASE_KEYWORDS = listOf(
+    private val HARD_NON_PURCHASE_KEYWORDS = listOf(
         "declined",
         "rechazad",
         "failed",
@@ -19,7 +19,6 @@ object PaymentNotificationParser {
         "refund",
         "reembols",
         "devoluc",
-        "cashback",
         "top up",
         "top-up",
         "recarga",
@@ -34,7 +33,21 @@ object PaymentNotificationParser {
         "promo",
         "offer",
         "oferta",
+    )
+
+    private val SOFT_REWARD_KEYWORDS = listOf(
+        "cashback",
         "reward",
+    )
+
+    private val SPEND_KEYWORDS = listOf(
+        "gastad",
+        "spent",
+        "pagad",
+        "paid",
+        "compra",
+        "purchase",
+        "card transaction",
     )
 
     private val GENERIC_TITLES = setOf(
@@ -43,14 +56,40 @@ object PaymentNotificationParser {
         "samsung pay",
         "samsung wallet",
         "curve",
+        "curve pay",
+        "curve card",
         "crypto.com",
+        "crypto.com card",
+        "visa",
+        "mastercard",
+        "amex",
+        "pago",
+        "pago de",
         "pago realizado",
+        "pago realizado de",
         "pago completado",
+        "has pagado",
         "payment",
         "card transaction",
         "visa card transaction",
+        "card payment",
+        "pago con tarjeta",
         "compra",
+        "compra de",
         "transaction",
+        "you spent",
+        "you paid",
+        "spent",
+        "paid",
+        "purchase",
+        "purchase of",
+        "gastado",
+        "gastados",
+    )
+
+    private val CARD_TITLE_REGEX = Regex(
+        """^(?:visa|mastercard|amex|curve|crypto\.com|samsung|google)?\s*card(?:\s*[•*]{2,}\s*\d{4})?$""",
+        RegexOption.IGNORE_CASE,
     )
 
     private val NON_EUR_CURRENCIES = Regex(
@@ -74,6 +113,23 @@ object PaymentNotificationParser {
         RegexOption.IGNORE_CASE,
     )
 
+    private val AMOUNT_DASH_MERCHANT = Regex(
+        """^(?:(?:€|\bEUR\b)\s*\d[\d.,]*|\d[\d.,]*\s*(?:€|\bEUR\b))\s*[-–—·•:]\s*(.+)$""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val MERCHANT_BEFORE_AMOUNT = Regex(
+        """^(.+?)\s+(?:(?:€|\bEUR\b)\s*\d[\d.,]*|\d[\d.,]*\s*(?:€|\bEUR\b))(?:\s|$)""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val AGGREGATOR_PREFIX = Regex(
+        """^(?:crv|sq|sumup|iz|izettle|pp|paypal)\s*\*\s*""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val MULTI_SPACE = Regex("""\s{2,}""")
+
     fun parse(
         packageName: String,
         title: String?,
@@ -86,9 +142,15 @@ object PaymentNotificationParser {
         if (combined.isBlank()) return null
 
         val lower = combined.lowercase(Locale.ROOT)
-        if (NON_PURCHASE_KEYWORDS.any { lower.contains(it) }) return null
+        if (HARD_NON_PURCHASE_KEYWORDS.any { lower.contains(it) }) return null
+        if (SOFT_REWARD_KEYWORDS.any { lower.contains(it) } && SPEND_KEYWORDS.none { lower.contains(it) }) {
+            return null
+        }
 
-        val amountMinor = extractEurAmountMinor(combined) ?: return null
+        val amountMinor = extractEurAmountMinor(safeTitle)
+            ?: extractEurAmountMinor(safeText)
+            ?: extractEurAmountMinor(combined)
+            ?: return null
         if (amountMinor <= 0L) return null
 
         val merchant = extractMerchant(source, safeTitle, safeText)
@@ -99,8 +161,9 @@ object PaymentNotificationParser {
         )
     }
 
-    private fun extractEurAmountMinor(combined: String): Long? {
-        val afterMatch = EUR_AFTER_AMOUNT.find(combined)
+    private fun extractEurAmountMinor(input: String): Long? {
+        if (input.isBlank()) return null
+        val afterMatch = EUR_AFTER_AMOUNT.find(input)
         if (afterMatch != null) {
             return parseGroupsToMinor(
                 wholeRaw = afterMatch.groupValues[1],
@@ -108,7 +171,7 @@ object PaymentNotificationParser {
                 fracRaw = afterMatch.groupValues[3],
             )
         }
-        val beforeMatch = EUR_BEFORE_AMOUNT.find(combined)
+        val beforeMatch = EUR_BEFORE_AMOUNT.find(input)
         if (beforeMatch != null) {
             return parseGroupsToMinor(
                 wholeRaw = beforeMatch.groupValues[2],
@@ -117,7 +180,7 @@ object PaymentNotificationParser {
             )
         }
         // Reject when non-EUR currencies appear without EUR
-        if (NON_EUR_CURRENCIES.containsMatchIn(combined)) return null
+        if (NON_EUR_CURRENCIES.containsMatchIn(input)) return null
         return null
     }
 
@@ -147,26 +210,54 @@ object PaymentNotificationParser {
             ?: MERCHANT_PREPOSITION.find(title)
         if (prepositionMatch != null) {
             val cleaned = cleanMerchant(prepositionMatch.groupValues[1])
-            if (cleaned.isNotBlank() && !isGenericTitle(cleaned)) {
+            if (!isGenericMerchantCandidate(cleaned)) {
+                return cleaned
+            }
+        }
+
+        val amountDashMatch = AMOUNT_DASH_MERCHANT.find(text)
+        if (amountDashMatch != null) {
+            val cleaned = cleanMerchant(amountDashMatch.groupValues[1])
+            if (!isGenericMerchantCandidate(cleaned)) {
+                return cleaned
+            }
+        }
+
+        val beforeAmountMatch = MERCHANT_BEFORE_AMOUNT.find(text)
+        if (beforeAmountMatch != null) {
+            val cleaned = cleanMerchant(beforeAmountMatch.groupValues[1])
+            if (!isGenericMerchantCandidate(cleaned)) {
                 return cleaned
             }
         }
 
         val cleanedTitle = cleanMerchant(title)
-        if (cleanedTitle.isNotBlank() && !isGenericTitle(cleanedTitle) && !looksOnlyLikeAmount(cleanedTitle)) {
+        if (!isGenericMerchantCandidate(cleanedTitle)) {
             return cleanedTitle
         }
 
         return source.displayName
     }
 
-    private fun cleanMerchant(raw: String): String =
-        raw.trim()
-            .trimEnd('.', ',', ':', ';', '-')
+    private fun cleanMerchant(raw: String): String {
+        val firstSegment = raw.trim()
+            .split(MULTI_SPACE)
+            .firstOrNull { it.isNotBlank() }
+            .orEmpty()
+        return firstSegment
+            .replace(AGGREGATOR_PREFIX, "")
             .trim()
+            .trimEnd('.', ',', ':', ';', '-', '–', '—', '…')
+            .trim()
+    }
 
-    private fun isGenericTitle(candidate: String): Boolean =
-        candidate.lowercase(Locale.ROOT) in GENERIC_TITLES
+    private fun isGenericMerchantCandidate(candidate: String): Boolean {
+        if (candidate.isBlank()) return true
+        val lower = candidate.lowercase(Locale.ROOT)
+        return lower in GENERIC_TITLES ||
+            CARD_TITLE_REGEX.matches(candidate) ||
+            looksOnlyLikeAmount(candidate)
+    }
 
     private fun looksOnlyLikeAmount(candidate: String): Boolean {
         val stripped = candidate.replace(EUR_AFTER_AMOUNT, "")

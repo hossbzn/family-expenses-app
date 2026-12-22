@@ -106,4 +106,85 @@ class PaymentNotificationParserTest {
             ),
         )
     }
+
+    @Test
+    fun `parses real Curve Pay notification with fixed width city suffix`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "11.85€ - Turris Caspe         Barcelona",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.CURVE, parsed!!.source)
+        assertEquals(1185L, parsed.amountMinor)
+        assertEquals("Turris Caspe", parsed.merchant)
+    }
+
+    @Test
+    fun `parses real Curve Pay notification with truncated city`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "11.85€ - Turris Caspe         Barcelon...",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.CURVE, parsed!!.source)
+        assertEquals(1185L, parsed.amountMinor)
+        assertEquals("Turris Caspe", parsed.merchant)
+    }
+
+    @Test
+    fun `parses real Samsung Wallet notification for Curve Card`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.samsung.android.spay",
+            title = "Curve Card",
+            text = "TURRIS CASPE 11,85 €",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.SAMSUNG_PAY, parsed!!.source)
+        assertEquals(1185L, parsed.amountMinor)
+        assertEquals("TURRIS CASPE", parsed.merchant)
+    }
+
+    @Test
+    fun `parses real Crypto com spend notification with rewards footer and Crv prefix`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "co.mona.android",
+            title = "€11.85 EUR gastados en Crv*Turris Caspe",
+            text = "You earned €0.30 EUR of rewards on your Crypto.com Card transaction.",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.CRYPTO_COM, parsed!!.source)
+        assertEquals(1185L, parsed.amountMinor)
+        assertEquals("Turris Caspe", parsed.merchant)
+    }
+
+    @Test
+    fun `rejects standalone Crypto com reward notification without spend`() {
+        assertNull(
+            PaymentNotificationParser.parse(
+                packageName = "co.mona.android",
+                title = "Crypto.com",
+                text = "You earned €0.30 EUR of rewards.",
+            ),
+        )
+    }
+
+    @Test
+    fun `skips generic payment prefix before amount and falls back to title merchant`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.google.android.apps.walletnfcrel",
+            title = "Panadería Sol",
+            text = "Pago de 4,20 €",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.GOOGLE_WALLET, parsed!!.source)
+        assertEquals(420L, parsed.amountMinor)
+        assertEquals("Panadería Sol", parsed.merchant)
+    }
 }

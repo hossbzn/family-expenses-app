@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.familyexpenses.app.core.model.AccountType
 import com.familyexpenses.app.core.model.CategoryType
 import com.familyexpenses.app.core.model.TransactionType
+import com.familyexpenses.app.core.ui.suggestIconForCategoryName
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.data.repository.AccountRepository
@@ -189,7 +190,7 @@ class AddExpenseViewModel @Inject constructor(
             runCatching {
                 manageCategoriesUseCase.createCategory(
                     name = trimmed,
-                    icon = "category",
+                    icon = suggestIconForCategoryName(trimmed, isIncome = false),
                     type = CategoryType.EXPENSE,
                 )
             }.onSuccess { created ->

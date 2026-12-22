@@ -188,35 +188,13 @@ fun AccountsSettingsScreen(
             containerColor = FintechTheme.colors.surface,
             title = { Text("Editar cuenta") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = uiState.editNameInput,
-                        onValueChange = onNameChanged,
-                        label = { Text("Nombre") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = "Icono",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    IconPickerGrid(
-                        options = AVAILABLE_ACCOUNT_ICONS,
-                        selectedKey = uiState.editIconInput,
-                        onSelect = { key ->
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onIconSelected(key)
-                        },
-                    )
-                    if (uiState.errorMessage != null) {
-                        Text(
-                            text = uiState.errorMessage,
-                            color = FintechTheme.colors.expenseRed,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
+                AccountEditorDialogBody(
+                    editNameInput = uiState.editNameInput,
+                    editIconInput = uiState.editIconInput,
+                    errorMessage = uiState.errorMessage,
+                    onNameChanged = onNameChanged,
+                    onIconSelected = onIconSelected,
+                )
             },
             confirmButton = {
                 TextButton(
@@ -234,5 +212,51 @@ fun AccountsSettingsScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+internal fun AccountEditorDialogBody(
+    editNameInput: String,
+    editIconInput: String,
+    errorMessage: String?,
+    onNameChanged: (String) -> Unit,
+    onIconSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        OutlinedTextField(
+            value = editNameInput,
+            onValueChange = onNameChanged,
+            label = { Text("Nombre") },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = "Icono",
+            style = MaterialTheme.typography.labelLarge,
+        )
+        IconPickerGrid(
+            options = AVAILABLE_ACCOUNT_ICONS,
+            selectedKey = editIconInput,
+            onSelect = { key ->
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onIconSelected(key)
+            },
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                color = FintechTheme.colors.expenseRed,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }

@@ -115,7 +115,7 @@ object PaymentNotificationParser {
 
     private val AMOUNT_DASH_MERCHANT = Regex(
         """^(?:(?:€|\bEUR\b)\s*\d[\d.,]*|\d[\d.,]*\s*(?:€|\bEUR\b))\s*[-–—·•:]\s*(.+)$""",
-        RegexOption.IGNORE_CASE,
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
 
     private val MERCHANT_BEFORE_AMOUNT = Regex(
@@ -240,7 +240,11 @@ object PaymentNotificationParser {
     }
 
     private fun cleanMerchant(raw: String): String {
-        val firstSegment = raw.trim()
+        val firstLine = raw.trim()
+            .lineSequence()
+            .firstOrNull { it.isNotBlank() }
+            .orEmpty()
+        val firstSegment = firstLine
             .split(MULTI_SPACE)
             .firstOrNull { it.isNotBlank() }
             .orEmpty()

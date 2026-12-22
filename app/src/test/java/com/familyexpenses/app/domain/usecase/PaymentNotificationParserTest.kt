@@ -187,4 +187,18 @@ class PaymentNotificationParserTest {
         assertEquals(420L, parsed.amountMinor)
         assertEquals("Panadería Sol", parsed.merchant)
     }
+
+    @Test
+    fun `parses multiline Curve big text without keeping city line`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve Pay",
+            text = "11.85€ - Turris Caspe\nBarcelona",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.CURVE, parsed!!.source)
+        assertEquals(1185L, parsed.amountMinor)
+        assertEquals("Turris Caspe", parsed.merchant)
+    }
 }

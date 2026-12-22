@@ -31,6 +31,24 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-22 (c) — Auditoría de estabilidad, corrección de deadlock en Room, endurecimiento de diálogos y CI
+- **Rama:** `fix/curve-parser-and-kids-icon` (sobre PR #16 `b94be9a`).
+- **Alcance implementado:**
+  1. **Deadlock potencial en `DatabaseSeeder.kt`:** Movido `migrateDefaultCategoryIconsIfNeeded()` fuera de `database.withTransaction { ... }` para no ejecutar `categoryDao.observeCategories().first()` dentro de una transacción Room abierta; ahora solo `categoryDao.upsertAll(categoriesToFix)` usa transacción.
+  2. **Endurecimiento de `IconPickerGrid.kt` y diálogos:** Sustituido `LazyVerticalGrid` (`SubcomposeLayout`) por un `Column` desplazable de filas de 4 columnas (`heightIn(min = 116.dp, max = 216.dp)`), añadido `Modifier.weight(1f, fill = false)` para encoger con seguridad cuando se abre el teclado, y extraídos `internal fun CategoryEditorDialogBody` (`CategoriesScreen.kt`) y `internal fun AccountEditorDialogBody` (`AccountsSettingsScreen.kt`) para probar los cuerpos de diálogo directamente bajo Robolectric.
+  3. **Parser multilínea (`PaymentNotificationParser.kt`):** Añadido `RegexOption.DOT_MATCHES_ALL` a `AMOUNT_DASH_MERCHANT` y lectura de la primera línea no vacía en `cleanMerchant` para notificaciones `EXTRA_BIG_TEXT` multilínea (p. ej. `"11.85€ - Turris Caspe\nBarcelona"`).
+  4. **CI de GitHub Actions (`.github/workflows/ci.yml`):** `push` restringido a `main` (evita ejecuciones duplicadas en PRs), bloque `concurrency` con cancelación en curso, caché `actions/cache@v4` de `~/.m2/repository`, espejo de Google Maven Central para Robolectric (`-Drobolectric.dependency.repo.url=...`) y subida del artefacto `family-expenses-debug-apk` (14 días).
+  5. **Pruebas nuevas:**
+     - `DatabaseSeederTest.kt` (Room real en memoria bajo Robolectric): seed inicial v6.1, migración única sin deadlock de `Niños`/`Suministros`/`Ocio` y preservación de cambios manuales posteriores.
+     - `ScreensSmokeUiTest.kt` (Compose UI bajo Robolectric): pantallas modificadas (`CategoriesScreen`, `AccountsSettingsScreen`, `AccountDetailScreen`, `AdvancesScreen`, `RecurrenceScreen` pendientes y reglas, `RecurrenceFormScreen`, `DetectedPaymentsScreen`, `SettingsScreen`, `AnalysisScreen`), `CategoryEditorDialogBody` (incluida altura compacta `w360dp-h480dp` simulando teclado) y `AccountEditorDialogBody`.
+     - Ampliado `PaymentNotificationParserTest.kt` (+1 test multilínea).
+     - Nota QA: en Robolectric 4.14.1 + Compose BOM `2024.09.00`, un `AlertDialog` estándar dispara `AppNotIdleException` en `RobolectricIdlingStrategy.runUntilIdle()` por la ventana secundaria de diálogo (confirmado con sonda aislada y eliminado tras comprobar que `IconPickerGrid` aislado pasa sin problemas).
+- **Validación automática (`./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon`):**
+  - `testDebugUnitTest`: **PASA** (**190 tests en 45 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings de código propio; solo 18 avisos informativos de dependencias/AGP).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 23 MB).
+- **Pendiente:** Confirmar CI verde de PR #16 tras push y validar visualmente en Galaxy S25 antes de mergear.
+
 ### Iteración 2026-12-22 (b) — Revisión completa e implementación unificada de iconos V6.1
 - **Rama:** `fix/curve-parser-and-kids-icon` (sobre PR #16 `b73c73f`).
 - **Alcance implementado:**

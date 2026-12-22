@@ -599,98 +599,13 @@ private fun CategoryEditorDialog(
             Text(if (isEditing) "Editar categoría" else "Nueva categoría")
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = editor.nameInput,
-                    onValueChange = onNameChanged,
-                    label = { Text("Nombre") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val expenseSelected = editor.typeInput == CategoryType.EXPENSE
-                    Surface(
-                        onClick = { onTypeSelected(CategoryType.EXPENSE) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(50),
-                        color = if (expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
-                        border = BorderStroke(1.dp, if (expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "Gasto",
-                                color = if (expenseSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                    Surface(
-                        onClick = { onTypeSelected(CategoryType.INCOME) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(50),
-                        color = if (!expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
-                        border = BorderStroke(1.dp, if (!expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "Ingreso",
-                                color = if (!expenseSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-
-                Text(
-                    text = "Icono",
-                    style = MaterialTheme.typography.labelLarge,
-                )
-
-                IconPickerGrid(
-                    options = AVAILABLE_CATEGORY_ICONS,
-                    selectedKey = editor.iconInput,
-                    onSelect = onIconSelected,
-                )
-
-                if (isEditing && !editor.isArchived) {
-                    OutlinedButton(
-                        onClick = onArchiveClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, FintechTheme.colors.outline),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = FintechTheme.colors.textPrimary,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Archive,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Archivar categoría")
-                    }
-                }
-
-                if (editor.errorMessage != null) {
-                    Text(
-                        text = editor.errorMessage,
-                        color = FintechTheme.colors.expenseRed,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
+            CategoryEditorDialogBody(
+                editor = editor,
+                onNameChanged = onNameChanged,
+                onIconSelected = onIconSelected,
+                onTypeSelected = onTypeSelected,
+                onArchiveClick = onArchiveClick,
+            )
         },
         confirmButton = {
             TextButton(onClick = onSave) {
@@ -703,4 +618,113 @@ private fun CategoryEditorDialog(
             }
         },
     )
+}
+
+@Composable
+internal fun CategoryEditorDialogBody(
+    editor: CategoryEditorState,
+    onNameChanged: (String) -> Unit,
+    onIconSelected: (String) -> Unit,
+    onTypeSelected: (CategoryType) -> Unit,
+    onArchiveClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isEditing = editor.editingCategoryId != null
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        OutlinedTextField(
+            value = editor.nameInput,
+            onValueChange = onNameChanged,
+            label = { Text("Nombre") },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val expenseSelected = editor.typeInput == CategoryType.EXPENSE
+            Surface(
+                onClick = { onTypeSelected(CategoryType.EXPENSE) },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(50),
+                color = if (expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
+                border = BorderStroke(1.dp, if (expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Gasto",
+                        color = if (expenseSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            Surface(
+                onClick = { onTypeSelected(CategoryType.INCOME) },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(50),
+                color = if (!expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
+                border = BorderStroke(1.dp, if (!expenseSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Ingreso",
+                        color = if (!expenseSelected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = "Icono",
+            style = MaterialTheme.typography.labelLarge,
+        )
+
+        IconPickerGrid(
+            options = AVAILABLE_CATEGORY_ICONS,
+            selectedKey = editor.iconInput,
+            onSelect = onIconSelected,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+
+        if (isEditing && !editor.isArchived) {
+            OutlinedButton(
+                onClick = onArchiveClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, FintechTheme.colors.outline),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = FintechTheme.colors.textPrimary,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Archive,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Archivar categoría")
+            }
+        }
+
+        if (editor.errorMessage != null) {
+            Text(
+                text = editor.errorMessage,
+                color = FintechTheme.colors.expenseRed,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
 }

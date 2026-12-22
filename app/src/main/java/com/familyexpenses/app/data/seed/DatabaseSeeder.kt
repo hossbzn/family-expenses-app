@@ -23,6 +23,8 @@ class DatabaseSeeder @Inject constructor(
 ) {
 
     suspend fun seedDefaultsIfNeeded() {
+        var shouldCheckMigration = false
+
         database.withTransaction {
             val now = System.currentTimeMillis()
 
@@ -169,8 +171,12 @@ class DatabaseSeeder @Inject constructor(
                 )
                 userPreferencesRepository.setIconV61MigrationApplied()
             } else {
-                migrateDefaultCategoryIconsIfNeeded()
+                shouldCheckMigration = true
             }
+        }
+
+        if (shouldCheckMigration) {
+            migrateDefaultCategoryIconsIfNeeded()
         }
     }
 
@@ -192,7 +198,9 @@ class DatabaseSeeder @Inject constructor(
         }
 
         if (categoriesToFix.isNotEmpty()) {
-            categoryDao.upsertAll(categoriesToFix)
+            database.withTransaction {
+                categoryDao.upsertAll(categoriesToFix)
+            }
         }
         userPreferencesRepository.setIconV61MigrationApplied()
     }

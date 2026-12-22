@@ -1,4 +1,4 @@
-﻿package com.familyexpenses.app.feature.settings
+package com.familyexpenses.app.feature.settings
 
 import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.compose.foundation.BorderStroke
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -46,7 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.model.AccountType
-import com.familyexpenses.app.core.ui.AVAILABLE_CATEGORY_ICONS
+import com.familyexpenses.app.core.ui.AVAILABLE_ACCOUNT_ICONS
+import com.familyexpenses.app.core.ui.IconPickerGrid
 import com.familyexpenses.app.core.ui.resolveAppIcon
 
 @Composable
@@ -201,30 +201,14 @@ fun AccountsSettingsScreen(
                         text = "Icono",
                         style = MaterialTheme.typography.labelLarge,
                     )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(AVAILABLE_CATEGORY_ICONS, key = { it.key }) { option ->
-                            val selected = option.key == uiState.editIconInput
-                            Surface(
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onIconSelected(option.key)
-                                },
-                                modifier = Modifier.size(48.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selected) FintechTheme.colors.primary else FintechTheme.colors.background,
-                                border = BorderStroke(1.dp, if (selected) FintechTheme.colors.primary else FintechTheme.colors.outline),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = resolveAppIcon(option.key),
-                                        contentDescription = option.label,
-                                        tint = if (selected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    IconPickerGrid(
+                        options = AVAILABLE_ACCOUNT_ICONS,
+                        selectedKey = uiState.editIconInput,
+                        onSelect = { key ->
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onIconSelected(key)
+                        },
+                    )
                     if (uiState.errorMessage != null) {
                         Text(
                             text = uiState.errorMessage,

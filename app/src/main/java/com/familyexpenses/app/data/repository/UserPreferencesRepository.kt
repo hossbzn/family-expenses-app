@@ -30,6 +30,9 @@ interface UserPreferencesRepository {
     fun setLastIncomeCategoryId(categoryId: String)
     fun getAccountIcon(accountId: String): String?
     fun setAccountIcon(accountId: String, icon: String)
+    fun observeAccountIcons(): Flow<Map<String, String>> = flowOf(emptyMap())
+    fun hasAppliedIconV61Migration(): Boolean = false
+    fun setIconV61MigrationApplied() = Unit
     fun observeThemeMode(): Flow<AppThemeMode> = flowOf(AppThemeMode.SYSTEM)
     fun setThemeMode(mode: AppThemeMode) = Unit
     fun observeLastBackupTimestamp(): Flow<Long?> = flowOf(null)
@@ -70,6 +73,17 @@ class UserPreferencesRepositoryImpl @Inject constructor(
     private val paymentDetectionState = MutableStateFlow(
         prefs.getBoolean(KEY_PAYMENT_DETECTION_ENABLED, false),
     )
+
+    private val accountIconsState = MutableStateFlow(loadAccountIcons())
+
+    private fun loadAccountIcons(): Map<String, String> =
+        prefs.all.entries.mapNotNull { (key, value) ->
+            if (key.startsWith(KEY_ACCOUNT_ICON_PREFIX) && value is String) {
+                key.removePrefix(KEY_ACCOUNT_ICON_PREFIX) to value
+            } else {
+                null
+            }
+        }.toMap()
 
     override fun observePrivacyModeEnabled(): Flow<Boolean> = privacyModeState.asStateFlow()
 
@@ -125,6 +139,15 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     override fun setAccountIcon(accountId: String, icon: String) {
         prefs.edit { putString("$KEY_ACCOUNT_ICON_PREFIX$accountId", icon) }
+        accountIconsState.value = accountIconsState.value + (accountId to icon)
+    }
+
+    override fun observeAccountIcons(): Flow<Map<String, String>> = accountIconsState.asStateFlow()
+
+    override fun hasAppliedIconV61Migration(): Boolean = prefs.getBoolean(KEY_ICON_V61_MIGRATION_APPLIED, false)
+
+    override fun setIconV61MigrationApplied() {
+        prefs.edit { putBoolean(KEY_ICON_V61_MIGRATION_APPLIED, true) }
     }
 
     override fun observeThemeMode(): Flow<AppThemeMode> = themeModeState.asStateFlow()
@@ -175,6 +198,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         private const val KEY_LAST_INCOME_ACCOUNT_ID = "last_income_account_id"
         private const val KEY_LAST_INCOME_CATEGORY_ID = "last_income_category_id"
         private const val KEY_ACCOUNT_ICON_PREFIX = "account_icon_"
+        private const val KEY_ICON_V61_MIGRATION_APPLIED = "icon_v61_migration_applied"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LAST_BACKUP_TIMESTAMP = "last_backup_timestamp"
         private const val KEY_PAYMENT_DETECTION_ENABLED = "payment_detection_enabled"

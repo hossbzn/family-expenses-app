@@ -9,6 +9,7 @@ import com.familyexpenses.app.data.local.dao.AccountDao
 import com.familyexpenses.app.data.local.dao.CategoryDao
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
+import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
@@ -18,6 +19,7 @@ class DatabaseSeeder @Inject constructor(
     private val database: AppDatabase,
     private val accountDao: AccountDao,
     private val categoryDao: CategoryDao,
+    private val userPreferencesRepository: UserPreferencesRepository,
 ) {
 
     suspend fun seedDefaultsIfNeeded() {
@@ -104,7 +106,7 @@ class DatabaseSeeder @Inject constructor(
                         CategoryEntity(
                             id = "cat-leisure",
                             name = "Ocio",
-                            icon = "sports_esports",
+                            icon = "celebration",
                             type = CategoryType.EXPENSE,
                             orderIndex = 6,
                             isFavorite = true,
@@ -114,7 +116,7 @@ class DatabaseSeeder @Inject constructor(
                         CategoryEntity(
                             id = "cat-bills",
                             name = "Suministros",
-                            icon = "receipt_long",
+                            icon = "bolt",
                             type = CategoryType.EXPENSE,
                             orderIndex = 7,
                             isFavorite = true,
@@ -165,24 +167,34 @@ class DatabaseSeeder @Inject constructor(
                         ),
                     ),
                 )
+                userPreferencesRepository.setIconV61MigrationApplied()
+            } else {
+                migrateDefaultCategoryIconsIfNeeded()
             }
-
-            fixDefaultKidsCategoryIconsIfNeeded()
         }
     }
 
-    private suspend fun fixDefaultKidsCategoryIconsIfNeeded() {
-        val categoriesToFix = categoryDao.observeCategories().first()
-            .filter { category ->
+    private suspend fun migrateDefaultCategoryIconsIfNeeded() {
+        if (userPreferencesRepository.hasAppliedIconV61Migration()) return
+
+        val categoriesToFix = categoryDao.observeCategories().first().mapNotNull { category ->
+            when {
                 category.type == CategoryType.EXPENSE &&
                     category.icon == "shopping_cart" &&
-                    suggestIconForCategoryName(category.name, isIncome = false) == "child_care"
+                    suggestIconForCategoryName(category.name, isIncome = false) == "child_care" ->
+                    category.copy(icon = "child_care")
+                category.id == "cat-bills" && category.icon == "receipt_long" ->
+                    category.copy(icon = "bolt")
+                category.id == "cat-leisure" && category.icon == "sports_esports" ->
+                    category.copy(icon = "celebration")
+                else -> null
             }
-            .map { it.copy(icon = "child_care") }
+        }
 
         if (categoriesToFix.isNotEmpty()) {
             categoryDao.upsertAll(categoriesToFix)
         }
+        userPreferencesRepository.setIconV61MigrationApplied()
     }
 
     companion object {

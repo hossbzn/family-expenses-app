@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,14 +57,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.model.CategoryType
 import com.familyexpenses.app.core.ui.AVAILABLE_CATEGORY_ICONS
+import com.familyexpenses.app.core.ui.IconPickerGrid
 import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.domain.usecase.ManageCategoriesUseCase
@@ -658,42 +655,11 @@ private fun CategoryEditorDialog(
                     style = MaterialTheme.typography.labelLarge,
                 )
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(AVAILABLE_CATEGORY_ICONS, key = { it.key }) { option ->
-                        val selected = option.key == editor.iconInput
-                        Surface(
-                            onClick = { onIconSelected(option.key) },
-                            modifier = Modifier
-                                .widthIn(min = 64.dp)
-                                .heightIn(min = 56.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (selected) FintechTheme.colors.primary else FintechTheme.colors.background,
-                            border = BorderStroke(1.dp, if (selected) FintechTheme.colors.primary else FintechTheme.colors.outline),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(
-                                    imageVector = resolveAppIcon(option.key),
-                                    contentDescription = option.label,
-                                    tint = if (selected) FintechTheme.colors.onPrimary else FintechTheme.colors.textPrimary,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = option.label,
-                                    fontSize = 10.sp,
-                                    color = if (selected) FintechTheme.colors.onPrimary else FintechTheme.colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                    }
-                }
+                IconPickerGrid(
+                    options = AVAILABLE_CATEGORY_ICONS,
+                    selectedKey = editor.iconInput,
+                    onSelect = onIconSelected,
+                )
 
                 if (isEditing && !editor.isArchived) {
                     OutlinedButton(

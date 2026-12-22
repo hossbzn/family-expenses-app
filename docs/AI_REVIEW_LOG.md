@@ -31,6 +31,36 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-22 (b) — Revisión completa e implementación unificada de iconos V6.1
+- **Rama:** `fix/curve-parser-and-kids-icon` (sobre PR #16 `b73c73f`).
+- **Alcance implementado:**
+  1. **Catálogo y selector (`CategoryIcons.kt`, `IconPickerGrid.kt`, `CategoriesScreen.kt`, `AccountsSettingsScreen.kt`):**
+     - Ampliado `AVAILABLE_CATEGORY_ICONS` de 24 a 41 iconos con claves únicas y etiquetas cortas, y añadido `AVAILABLE_ACCOUNT_ICONS` priorizando iconos de cuenta (`home_work`, `family_restroom`, `home`, `person`, `account_balance_wallet`, `account_balance`, `savings`, `credit_card`, `payments`, `work`).
+     - Corregido el mapeo faltante `"swap_horiz"` → `Icons.Default.SwapHoriz` (que hacía caer la porción «Transferencias» en Análisis en `Icons.Default.Category`) y añadido alias `"receipt"` → `Icons.AutoMirrored.Filled.ReceiptLong`.
+     - Ampliada la auto-sugerencia `suggestIconForCategoryName` con keywords de suministros, suscripciones, combustible, transporte público, farmacia, peluquería, tecnología, seguros, banca y tarjeta (priorizando `seguro`/`impuesto`/`tarjeta` antes de `coche`).
+     - Creado componente reutilizable `IconPickerGrid` (`LazyVerticalGrid` de 4 columnas y altura acotada de `232 dp` con auto-scroll al icono seleccionado) y reemplazados los `LazyRow` de `CategoriesScreen` y `AccountsSettingsScreen`.
+  2. **Iconos y nombres de cuentas reactivos (`UserPreferencesRepository.kt`, `DashboardSummary.kt`, `DashboardRepository.kt`, `HomeViewModel.kt`, `HomeScreen.kt`, `AccountDetailViewModel.kt`, `AccountDetailScreen.kt`, `AccountsSettingsViewModel.kt`):**
+     - Añadidos métodos por defecto `observeAccountIcons()`, `hasAppliedIconV61Migration()` y `setIconV61MigrationApplied()` en `UserPreferencesRepository` (implementados con `MutableStateFlow` y `SharedPreferences`).
+     - Propagados `personalAccountId/Name`, `familyAccountId/Name` y sus iconos reactivos en `HomeScreen`, `AccountDetailScreen` (avatar `32 dp` en `TopAppBar`) y `AccountsSettingsViewModel` (defecto de Familia alineado a `home_work`).
+  3. **Categorías iniciales y migración única v6.1 (`DatabaseSeeder.kt`):**
+     - Cambiados los iconos por defecto de `cat-leisure` («Ocio» → `celebration`) y `cat-bills` («Suministros» → `bolt`).
+     - Sustituido el parche puntual por `migrateDefaultCategoryIconsIfNeeded()` de ejecución única (protegida por flag en preferencias): migra categorías de niños con `shopping_cart` → `child_care`, `cat-bills` con `receipt_long` → `bolt` y `cat-leisure` con `sports_esports` → `celebration` sin sobrescribir futuros cambios manuales.
+  4. **Consistencia en pantallas:**
+     - `SettingsScreen` y `HomeScreen` (`DetectedPaymentsBanner`): icono `Icons.Default.Contactless` para evitar duplicar campana (`Notifications`) y ticket (`ReceiptLong`).
+     - `AdvancesViewModel` / `AdvancesScreen`: icono real de categoría en gastos adelantados y `Icons.Default.CurrencyExchange` en devoluciones (reemplazando `Redo`).
+     - `RecurrenceScreen` y `RecurrenceFormScreen`: `CategoryAvatar` en ocurrencias pendientes y reglas, `leadingIcon` en chips de categoría del formulario y `KeyboardArrowUp/Down` en lugar de `ExpandLess/ExpandMore`.
+     - `DetectedPaymentsViewModel` / `DetectedPaymentsScreen`: fallback `"category"` en lugar de `"receipt"` y `CategoryAvatar` con la categoría sugerida en cada tarjeta.
+     - Unificado `CalendarToday` → `CalendarMonth` (`AddExpenseScreen`, `MovementDetailScreen`) y eliminado el alias `resolveCategoryIcon` usando `resolveAppIcon` directamente en toda la app.
+  5. **Drawables vectoriales Android (`ic_shortcut_expense.xml`, `ic_shortcut_income.xml`, `ic_stat_family_expenses.xml`, `shortcuts.xml`, `NotificationHelper.kt`):**
+     - Sustituidos los iconos heredados del sistema en accesos directos por círculos vectoriales V6 (`−` carmesí `#C62828` y `+` verde `#2E7D32`).
+     - Sustituido `ic_launcher_foreground` como `smallIcon` de notificación por una silueta monocroma blanca de `24 dp` con tinte `#1A3644`.
+  6. **Tests:** Ampliados `CategoryIconsTest`, `HomeScreenUiTest`, `HomeViewModelTest`, `AdvancesViewModelTest` y `AccountDetailViewModelTest`.
+- **Validación automática (`./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon`):**
+  - `testDebugUnitTest`: **PASA** (**174 tests en 43 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings de código propio; solo 18 avisos informativos de dependencias/AGP).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 23 MB).
+- **Pendiente:** Validación visual interactiva en Galaxy S25 (PR #16 sin mergear hasta confirmación).
+
 ### Iteración 2026-12-22 — Parser real de notificaciones (Curve Pay, Samsung Wallet, Crypto.com) e iconos de categoría «Niños»
 - **Rama:** `fix/curve-parser-and-kids-icon` (sobre `main` `a22caeb`).
 - **Alcance implementado:**

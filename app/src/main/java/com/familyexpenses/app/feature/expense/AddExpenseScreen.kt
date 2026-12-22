@@ -26,7 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -317,7 +317,7 @@ private fun CategoryCell(
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(
-                imageVector = resolveCategoryIcon(category.icon),
+                imageVector = resolveAppIcon(category.icon),
                 contentDescription = category.name,
                 tint = contentColor,
                 modifier = Modifier.size(20.dp),
@@ -701,7 +701,7 @@ internal fun DetailsSummaryPill(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.CalendarToday,
+                imageVector = Icons.Default.CalendarMonth,
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(14.dp),
@@ -783,7 +783,7 @@ internal fun TransactionDetailsBottomSheet(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
             ) {
                 Icon(
-                    imageVector = Icons.Default.CalendarToday,
+                    imageVector = Icons.Default.CalendarMonth,
                     contentDescription = "Cambiar fecha",
                     modifier = Modifier.size(18.dp),
                 )
@@ -907,7 +907,7 @@ internal fun FoldedDetailsSection(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CalendarToday,
+                            imageVector = Icons.Default.CalendarMonth,
                             contentDescription = "Cambiar fecha",
                             modifier = Modifier.size(18.dp),
                         )
@@ -1008,7 +1008,7 @@ private fun MoreCategoriesSheetContent(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = resolveCategoryIcon(category.icon),
+                            imageVector = resolveAppIcon(category.icon),
                             contentDescription = category.name,
                             tint = if (isSelected) colors.onPrimary else colors.textPrimary,
                             modifier = Modifier.size(22.dp),
@@ -1065,4 +1065,3 @@ private fun MoreCategoriesSheetContent(
 /**
  * Mapeo de nombres de iconos semánticos a vectores Material.
  */
-internal fun resolveCategoryIcon(iconName: String): ImageVector = resolveAppIcon(iconName)

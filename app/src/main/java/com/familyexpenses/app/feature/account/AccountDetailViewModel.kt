@@ -55,6 +55,7 @@ class AccountDetailViewModel @Inject constructor(
         transferRepository.observeTransfers(),
         balanceAdjustmentRepository.observeAdjustments(),
         userPreferencesRepository.observePrivacyModeEnabled(),
+        userPreferencesRepository.observeAccountIcons(),
         dialogState,
     ) { flowArray ->
         @Suppress("UNCHECKED_CAST")
@@ -66,9 +67,20 @@ class AccountDetailViewModel @Inject constructor(
         @Suppress("UNCHECKED_CAST")
         val adjustments = flowArray[3] as List<BalanceAdjustmentEntity>
         val privacyEnabled = flowArray[4] as Boolean
-        val dialogs = flowArray[5] as AccountDetailDialogState
+        @Suppress("UNCHECKED_CAST")
+        val accountIcons = flowArray[5] as Map<String, String>
+        val dialogs = flowArray[6] as AccountDetailDialogState
 
         val account = accounts.firstOrNull { it.id == accountId }
+        val defaultIcon = if (account?.type == com.familyexpenses.app.core.model.AccountType.FAMILY) {
+            "home_work"
+        } else {
+            "person"
+        }
+        val accountIconKey = accountIcons[accountId]
+            ?: userPreferencesRepository.getAccountIcon(accountId)
+            ?: defaultIcon
+
         val cashBalanceMinor = account?.let {
             computeAccountBalanceUseCase.compute(
                 account = it,
@@ -86,6 +98,7 @@ class AccountDetailViewModel @Inject constructor(
 
         AccountDetailUiState(
             account = account,
+            accountIconKey = accountIconKey,
             cashBalanceMinor = cashBalanceMinor,
             netDebtMinor = netDebtMinor,
             isAdjustmentDialogOpen = dialogs.isAdjustmentDialogOpen,
@@ -292,6 +305,7 @@ private data class AccountDetailDialogState(
 
 data class AccountDetailUiState(
     val account: AccountEntity? = null,
+    val accountIconKey: String = "person",
     val cashBalanceMinor: Long = 0L,
     val netDebtMinor: Long = 0L,
     val isAdjustmentDialogOpen: Boolean = false,

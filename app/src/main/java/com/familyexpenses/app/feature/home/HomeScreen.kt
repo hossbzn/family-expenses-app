@@ -22,9 +22,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Contactless
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.HomeWork
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -342,19 +341,19 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AccountSummaryCard(
-                    accountName = "Familia",
+                    accountName = uiState.familyAccountName,
                     monthlyNetMinor = uiState.familyMonthlyNetMinor,
                     monthName = uiState.currentMonthName,
-                    icon = Icons.Default.HomeWork,
+                    icon = resolveAppIcon(uiState.familyAccountIcon),
                     privacyModeEnabled = uiState.privacyModeEnabled,
                     onClick = onFamilyAccountClick,
                     modifier = Modifier.weight(1f),
                 )
                 AccountSummaryCard(
-                    accountName = "Personal",
+                    accountName = uiState.personalAccountName,
                     monthlyNetMinor = uiState.personalMonthlyNetMinor,
                     monthName = uiState.currentMonthName,
-                    icon = Icons.Default.Person,
+                    icon = resolveAppIcon(uiState.personalAccountIcon),
                     privacyModeEnabled = uiState.privacyModeEnabled,
                     onClick = onPersonalAccountClick,
                     modifier = Modifier.weight(1f),
@@ -829,7 +828,7 @@ private fun DetectedPaymentsBanner(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CategoryAvatar(
-                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    icon = Icons.Default.Contactless,
                     containerColor = colors.expenseContainer,
                     contentColor = colors.onExpenseContainer,
                     size = 36.dp,

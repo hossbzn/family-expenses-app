@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Contactless
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
@@ -189,7 +190,7 @@ fun SettingsScreen(
             }
             item {
                 SettingsRowCard(
-                    icon = Icons.Default.Notifications,
+                    icon = Icons.Default.Contactless,
                     title = "Detección de pagos",
                     subtitle = "Curve, Samsung Pay, Google Wallet y Crypto.com",
                     onClick = onDetectedPaymentsClick,

@@ -443,4 +443,103 @@ class HomeViewModelTest {
         assertEquals(350000L, decState.familyCashBalanceMinor)
         assertEquals(146000L, decState.personalCashBalanceMinor)
     }
+
+    @Test
+    fun `custom account names and reactive icons propagate into HomeUiState`() = runTest {
+        val customPersonal = personalAccount.copy(name = "Mío")
+        val customFamily = familyAccount.copy(name = "Casa")
+        val customAccountDao = object : AccountDao {
+            override suspend fun upsert(account: AccountEntity) {}
+            override suspend fun upsertAll(accounts: List<AccountEntity>) {}
+            override fun observeAccounts(): Flow<List<AccountEntity>> = flowOf(listOf(customPersonal, customFamily))
+            override suspend fun getAllAccounts(): List<AccountEntity> = listOf(customPersonal, customFamily)
+            override suspend fun getAccountById(accountId: String): AccountEntity? =
+                listOf(customPersonal, customFamily).find { it.id == accountId }
+            override suspend fun countAccounts(): Int = 2
+            override suspend fun updateInitialBalance(accountId: String, initialBalanceMinor: Long) {}
+        }
+        val iconsFlow = MutableStateFlow(emptyMap<String, String>())
+        val customPrefs = object : UserPreferencesRepository {
+            override fun observePrivacyModeEnabled(): Flow<Boolean> = MutableStateFlow(false)
+            override fun setPrivacyModeEnabled(enabled: Boolean) {}
+            override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(true)
+            override fun setNotificationsEnabled(enabled: Boolean) {}
+            override fun getLastNotifiedPendingFingerprint(): String = ""
+            override fun setLastNotifiedPendingFingerprint(fingerprint: String) {}
+            override fun getLastExpensePayingAccountId(): String? = null
+            override fun setLastExpensePayingAccountId(accountId: String) {}
+            override fun getLastExpenseResponsibleAccountId(): String? = null
+            override fun setLastExpenseResponsibleAccountId(accountId: String) {}
+            override fun getLastExpenseCategoryId(): String? = null
+            override fun setLastExpenseCategoryId(categoryId: String) {}
+            override fun getLastIncomeAccountId(): String? = null
+            override fun setLastIncomeAccountId(accountId: String) {}
+            override fun getLastIncomeCategoryId(): String? = null
+            override fun setLastIncomeCategoryId(categoryId: String) {}
+            override fun getAccountIcon(accountId: String): String? = iconsFlow.value[accountId]
+            override fun setAccountIcon(accountId: String, icon: String) {
+                iconsFlow.value = iconsFlow.value + (accountId to icon)
+            }
+            override fun observeAccountIcons(): Flow<Map<String, String>> = iconsFlow
+        }
+        val dashboardRepository = DashboardRepository(
+            accountDao = customAccountDao,
+            transactionDao = fakeTransactionDao,
+            transferDao = fakeTransferDao,
+            balanceAdjustmentDao = fakeAdjustmentDao,
+            computeAccountBalanceUseCase = ComputeAccountBalanceUseCase(),
+            computeNetDebtUseCase = ComputeNetDebtUseCase(),
+            computeMonthlyNetResultUseCase = ComputeMonthlyNetResultUseCase(),
+        )
+        val historyRepository = HistoryRepository(
+            transactionDao = fakeTransactionDao,
+            transferDao = fakeTransferDao,
+            accountDao = customAccountDao,
+            categoryDao = fakeCategoryDao,
+        )
+        val fakeOccurrenceDao = object : com.familyexpenses.app.data.local.dao.RecurrenceOccurrenceDao {
+            override suspend fun upsert(occurrence: com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity) {}
+            override suspend fun upsertAll(occurrences: List<com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity>) {}
+            override suspend fun getOccurrenceById(id: String): com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity? = null
+            override fun observeOccurrencesByRule(ruleId: String): Flow<List<com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity>> = flowOf(emptyList())
+            override fun observePendingOccurrences(now: Long): Flow<List<com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity>> = flowOf(emptyList())
+            override suspend fun getPendingOccurrences(now: Long): List<com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity> = emptyList()
+            override suspend fun getAllOccurrences(): List<com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity> = emptyList()
+            override suspend fun updateStatus(id: String, status: com.familyexpenses.app.core.model.OccurrenceStatus, transactionId: String?) {}
+            override suspend fun hasOccurrenceForDate(ruleId: String, scheduledAt: Long): Boolean = false
+        }
+        val fakeDetectedPaymentDao = object : com.familyexpenses.app.data.local.dao.DetectedPaymentDao {
+            override fun observePendingPayments(): Flow<List<com.familyexpenses.app.data.local.entity.DetectedPaymentEntity>> = flowOf(emptyList())
+            override fun observePendingCount(): Flow<Int> = flowOf(0)
+            override suspend fun insert(payment: com.familyexpenses.app.data.local.entity.DetectedPaymentEntity) {}
+            override suspend fun findRecentDuplicate(amountMinor: Long, minTimestamp: Long, maxTimestamp: Long): com.familyexpenses.app.data.local.entity.DetectedPaymentEntity? = null
+            override suspend fun updateStatus(id: String, status: com.familyexpenses.app.core.model.DetectedPaymentStatus, linkedTransactionId: String?) {}
+            override suspend fun getById(id: String): com.familyexpenses.app.data.local.entity.DetectedPaymentEntity? = null
+            override suspend fun dismissAllPending() {}
+        }
+
+        val customVm = HomeViewModel(
+            getDashboardSummaryUseCase = GetDashboardSummaryUseCase(dashboardRepository),
+            getHistoryUseCase = GetHistoryUseCase(historyRepository),
+            recurrenceOccurrenceDao = fakeOccurrenceDao,
+            detectedPaymentDao = fakeDetectedPaymentDao,
+            expenseRepository = expenseRepository,
+            userPreferencesRepository = customPrefs,
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { customVm.uiState.collect() }
+        advanceUntilIdle()
+
+        assertEquals("Casa", customVm.uiState.value.familyAccountName)
+        assertEquals("Mío", customVm.uiState.value.personalAccountName)
+        assertEquals("home_work", customVm.uiState.value.familyAccountIcon)
+        assertEquals("person", customVm.uiState.value.personalAccountIcon)
+
+        customPrefs.setAccountIcon("acc-family", "savings")
+        customPrefs.setAccountIcon("acc-personal", "credit_card")
+        advanceUntilIdle()
+
+        assertEquals("savings", customVm.uiState.value.familyAccountIcon)
+        assertEquals("credit_card", customVm.uiState.value.personalAccountIcon)
+    }
 }

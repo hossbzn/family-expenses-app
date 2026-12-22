@@ -103,7 +103,7 @@ class DetectedPaymentsViewModel @Inject constructor(
                 defaultResponsibleAccountId = payingAccountId,
                 suggestedCategoryId = suggestedCategoryId,
                 suggestedCategoryName = categoriesById[suggestedCategoryId]?.name ?: "Otros",
-                suggestedCategoryIcon = categoriesById[suggestedCategoryId]?.icon ?: "receipt",
+                suggestedCategoryIcon = categoriesById[suggestedCategoryId]?.icon ?: "category",
             )
         }
 

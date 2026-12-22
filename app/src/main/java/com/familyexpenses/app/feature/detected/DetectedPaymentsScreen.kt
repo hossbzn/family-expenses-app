@@ -82,6 +82,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.model.PaymentNotificationSource
 import com.familyexpenses.app.core.notification.NotificationAccessHelper
+import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
@@ -689,6 +690,14 @@ private fun DetectedPaymentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                CategoryAvatar(
+                    icon = resolveAppIcon(item.suggestedCategoryIcon),
+                    containerColor = colors.expenseContainer,
+                    contentColor = colors.onExpenseContainer,
+                    size = 38.dp,
+                    iconSize = 18.dp,
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.merchant,

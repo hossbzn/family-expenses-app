@@ -42,7 +42,25 @@ class HomeViewModel @Inject constructor(
         detectedPaymentDao.observePendingCount(),
         getHistoryUseCase(),
         userPreferencesRepository.observePrivacyModeEnabled(),
-    ) { summary, pendingOccurrences, pendingDetectedCount, history, privacyEnabled ->
+        userPreferencesRepository.observeAccountIcons(),
+    ) { flowArray ->
+        val summary = flowArray[0] as com.familyexpenses.app.domain.model.DashboardSummary
+        @Suppress("UNCHECKED_CAST")
+        val pendingOccurrences = flowArray[1] as List<com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity>
+        val pendingDetectedCount = flowArray[2] as Int
+        @Suppress("UNCHECKED_CAST")
+        val history = flowArray[3] as List<HistoryItem>
+        val privacyEnabled = flowArray[4] as Boolean
+        @Suppress("UNCHECKED_CAST")
+        val accountIcons = flowArray[5] as Map<String, String>
+
+        val familyIcon = accountIcons[summary.familyAccountId]
+            ?: userPreferencesRepository.getAccountIcon(summary.familyAccountId)
+            ?: "home_work"
+        val personalIcon = accountIcons[summary.personalAccountId]
+            ?: userPreferencesRepository.getAccountIcon(summary.personalAccountId)
+            ?: "person"
+
         HomeUiState(
             personalCashBalanceMinor = summary.personalCashBalanceMinor,
             familyCashBalanceMinor = summary.familyCashBalanceMinor,
@@ -50,6 +68,10 @@ class HomeViewModel @Inject constructor(
             personalMonthlyNetMinor = summary.personalMonthlyNetMinor,
             familyMonthlyNetMinor = summary.familyMonthlyNetMinor,
             currentMonthName = summary.currentMonthName,
+            familyAccountName = summary.familyAccountName,
+            personalAccountName = summary.personalAccountName,
+            familyAccountIcon = familyIcon,
+            personalAccountIcon = personalIcon,
             pendingRecurrencesCount = pendingOccurrences.size,
             pendingDetectedPaymentsCount = pendingDetectedCount,
             recentMovements = history.take(3),
@@ -90,6 +112,10 @@ data class HomeUiState(
     val personalMonthlyNetMinor: Long = 0L,
     val familyMonthlyNetMinor: Long = 0L,
     val currentMonthName: String = "",
+    val familyAccountName: String = "Familia",
+    val personalAccountName: String = "Personal",
+    val familyAccountIcon: String = "home_work",
+    val personalAccountIcon: String = "person",
     val pendingRecurrencesCount: Int = 0,
     val pendingDetectedPaymentsCount: Int = 0,
     val recentMovements: List<HistoryItem> = emptyList(),

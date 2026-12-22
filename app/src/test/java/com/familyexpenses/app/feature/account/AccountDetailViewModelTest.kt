@@ -281,4 +281,58 @@ class AccountDetailViewModelTest {
         assertEquals(100000L, viewModel.uiState.value.cashBalanceMinor)
         assertTrue(transfersFlow.value.isEmpty())
     }
+
+    @Test
+    fun `accountIconKey reflects defaults and custom saved account icon`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+        assertEquals("person", viewModel.uiState.value.accountIconKey)
+
+        val iconsFlow = MutableStateFlow(emptyMap<String, String>())
+        val customPreferences = object : UserPreferencesRepository {
+            override fun observePrivacyModeEnabled(): Flow<Boolean> = MutableStateFlow(false)
+            override fun setPrivacyModeEnabled(enabled: Boolean) {}
+            override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(true)
+            override fun setNotificationsEnabled(enabled: Boolean) {}
+            override fun getLastNotifiedPendingFingerprint(): String = ""
+            override fun setLastNotifiedPendingFingerprint(fingerprint: String) {}
+            override fun getLastExpensePayingAccountId(): String? = null
+            override fun setLastExpensePayingAccountId(accountId: String) {}
+            override fun getLastExpenseResponsibleAccountId(): String? = null
+            override fun setLastExpenseResponsibleAccountId(accountId: String) {}
+            override fun getLastExpenseCategoryId(): String? = null
+            override fun setLastExpenseCategoryId(categoryId: String) {}
+            override fun getLastIncomeAccountId(): String? = null
+            override fun setLastIncomeAccountId(accountId: String) {}
+            override fun getLastIncomeCategoryId(): String? = null
+            override fun setLastIncomeCategoryId(categoryId: String) {}
+            override fun getAccountIcon(accountId: String): String? = iconsFlow.value[accountId]
+            override fun setAccountIcon(accountId: String, icon: String) {
+                iconsFlow.value = iconsFlow.value + (accountId to icon)
+            }
+            override fun observeAccountIcons(): Flow<Map<String, String>> = iconsFlow
+        }
+
+        val accountRepository = AccountRepository(fakeAccountDao)
+        val adjustmentRepository = BalanceAdjustmentRepository(fakeAdjustmentDao)
+        val familyViewModel = AccountDetailViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(AccountDetailViewModel.ACCOUNT_ID_ARG to "account-family")),
+            accountRepository = accountRepository,
+            expenseRepository = ExpenseRepository(fakeTransactionDao),
+            transferRepository = TransferRepository(fakeTransferDao),
+            balanceAdjustmentRepository = adjustmentRepository,
+            userPreferencesRepository = customPreferences,
+            computeAccountBalanceUseCase = ComputeAccountBalanceUseCase(),
+            computeNetDebtUseCase = ComputeNetDebtUseCase(),
+            createBalanceAdjustmentUseCase = CreateBalanceAdjustmentUseCase(accountRepository, adjustmentRepository),
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { familyViewModel.uiState.collect() }
+        advanceUntilIdle()
+        assertEquals("home_work", familyViewModel.uiState.value.accountIconKey)
+
+        customPreferences.setAccountIcon("account-family", "savings")
+        advanceUntilIdle()
+        assertEquals("savings", familyViewModel.uiState.value.accountIconKey)
+    }
 }

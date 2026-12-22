@@ -29,9 +29,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -76,6 +77,7 @@ import com.familyexpenses.app.core.model.RecurrenceFrequency
 import com.familyexpenses.app.core.model.TransactionType
 import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.PRIVACY_MASK
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.ui.theme.FintechTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -350,6 +352,7 @@ fun RecurrenceFormScreen(
                                 label = category.name,
                                 selected = uiState.selectedCategoryId == category.id,
                                 onClick = { onCategorySelected(category.id) },
+                                leadingIcon = resolveAppIcon(category.icon),
                             )
                         }
                     }
@@ -605,7 +608,7 @@ fun RecurrenceFormScreen(
                             )
                         }
                         Icon(
-                            imageVector = if (validityExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            imageVector = if (validityExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                             contentDescription = if (validityExpanded) "Ocultar vigencia" else "Mostrar vigencia",
                             tint = colors.primary,
                         )
@@ -736,6 +739,7 @@ internal fun RecurrenceFilterChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    leadingIcon: ImageVector? = null,
 ) {
     val colors = FintechTheme.colors
     FilterChip(
@@ -743,6 +747,15 @@ internal fun RecurrenceFilterChip(
         onClick = onClick,
         shape = CircleShape,
         modifier = Modifier.heightIn(min = 48.dp),
+        leadingIcon = leadingIcon?.let { icon ->
+            {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        },
         label = {
             Text(
                 text = label,
@@ -754,8 +767,10 @@ internal fun RecurrenceFilterChip(
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = colors.primary,
             selectedLabelColor = colors.onPrimary,
+            selectedLeadingIconColor = colors.onPrimary,
             containerColor = colors.surfaceElevated,
             labelColor = colors.textPrimary,
+            iconColor = colors.textSecondary,
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,

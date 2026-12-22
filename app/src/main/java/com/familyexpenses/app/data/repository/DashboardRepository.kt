@@ -91,6 +91,10 @@ class DashboardRepository @Inject constructor(
             personalMonthlyNetMinor = personalMonthlyNet,
             familyMonthlyNetMinor = familyMonthlyNet,
             currentMonthName = computeMonthlyNetResultUseCase.formatMonthName(currentMonth),
+            personalAccountId = personalAccount?.id ?: com.familyexpenses.app.data.seed.DatabaseSeeder.PERSONAL_ACCOUNT_ID,
+            personalAccountName = personalAccount?.name ?: "Personal",
+            familyAccountId = familyAccount?.id ?: com.familyexpenses.app.data.seed.DatabaseSeeder.FAMILY_ACCOUNT_ID,
+            familyAccountName = familyAccount?.name ?: "Familia",
         )
     }
 }

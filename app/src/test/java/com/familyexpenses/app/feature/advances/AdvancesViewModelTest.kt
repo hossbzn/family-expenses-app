@@ -256,7 +256,10 @@ class AdvancesViewModelTest {
         assertEquals(1, state.reimbursementsCount)
         assertEquals(listOf("tr-reimb", "tx-adv-2", "tx-adv-1"), state.items.map { it.id })
         assertEquals(MovementKind.REIMBURSEMENT, state.items[0].kind)
+        assertNull(state.items[0].categoryIcon)
         assertEquals(MovementKind.EXPENSE, state.items[1].kind)
+        assertEquals("shopping_cart", state.items[1].categoryIcon)
+        assertEquals("shopping_cart", state.items[2].categoryIcon)
 
         // Filtro ADVANCES
         viewModel.onFilterSelected(AdvancesHistoryFilter.ADVANCES)

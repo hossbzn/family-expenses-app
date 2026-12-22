@@ -19,8 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.ui.MoneyText
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.domain.model.MovementKind
 import com.familyexpenses.app.ui.theme.FintechTheme
 import kotlin.math.abs
@@ -357,12 +358,14 @@ private fun AdvanceHistoryRow(
                 color = if (item.isReimbursement) FintechTheme.colors.incomeContainer else FintechTheme.colors.primaryContainer,
             ) {
                 Box(contentAlignment = Alignment.Center) {
+                    val rowIcon = if (item.isReimbursement) {
+                        Icons.Default.CurrencyExchange
+                    } else {
+                        item.categoryIcon?.takeIf { it.isNotBlank() }?.let(::resolveAppIcon)
+                            ?: Icons.Default.SwapHoriz
+                    }
                     Icon(
-                        imageVector = if (item.isReimbursement) {
-                            Icons.AutoMirrored.Filled.Redo
-                        } else {
-                            Icons.Default.SwapHoriz
-                        },
+                        imageVector = rowIcon,
                         contentDescription = null,
                         tint = if (item.isReimbursement) FintechTheme.colors.onIncomeContainer else FintechTheme.colors.onPrimaryContainer,
                         modifier = Modifier.size(18.dp),

@@ -84,4 +84,34 @@ class HomeScreenUiTest {
         val subtitleText = subtitleDisplayed.config.toString()
         assertTrue(subtitleText.contains("Personal → Familia"))
     }
+
+    @Test
+    fun homeScreen_displaysCustomAccountNamesAndIcons() {
+        val state = HomeUiState(
+            familyAccountName = "Casa",
+            personalAccountName = "Mío",
+            familyAccountIcon = "savings",
+            personalAccountIcon = "credit_card",
+            familyMonthlyNetMinor = 250_00L,
+            personalMonthlyNetMinor = 120_00L,
+            currentMonthName = "diciembre",
+        )
+
+        composeRule.setContent {
+            FamilyExpensesTheme(darkTheme = false) {
+                HomeScreen(
+                    uiState = state,
+                    onAddExpenseClick = {},
+                    onAddIncomeClick = {},
+                    onPendingSettlementClick = {},
+                    onHistoryClick = {},
+                    onAnalysisClick = {},
+                    onSettingsClick = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Casa").assertIsDisplayed()
+        composeRule.onNodeWithText("Mío").assertIsDisplayed()
+    }
 }

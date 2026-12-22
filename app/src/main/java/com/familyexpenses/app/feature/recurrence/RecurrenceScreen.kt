@@ -85,11 +85,11 @@ import com.familyexpenses.app.core.model.TransactionType
 import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.data.local.entity.RecurrenceOccurrenceEntity
 import com.familyexpenses.app.data.local.entity.RecurrenceRuleEntity
-import com.familyexpenses.app.feature.expense.resolveCategoryIcon
 import com.familyexpenses.app.ui.theme.FintechTheme
 import java.time.LocalDate
 import java.time.ZoneId
@@ -451,7 +451,9 @@ private fun PendingOccurrencesContent(
             items(occurrences, key = { it.id }) { occurrence ->
                 val payingAccName = accounts.firstOrNull { it.id == occurrence.payingAccountId }?.name ?: "Cuenta"
                 val respAccName = accounts.firstOrNull { it.id == occurrence.responsibleAccountId }?.name ?: "Cuenta"
-                val catName = categories.firstOrNull { it.id == occurrence.categoryId }?.name ?: "Categoría"
+                val cat = categories.firstOrNull { it.id == occurrence.categoryId }
+                val catName = cat?.name ?: "Categoría"
+                val catIcon = cat?.icon ?: "category"
                 val isExpense = occurrence.type == TransactionType.EXPENSE
 
                 Card(
@@ -469,6 +471,14 @@ private fun PendingOccurrencesContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            CategoryAvatar(
+                                icon = resolveAppIcon(catIcon),
+                                containerColor = if (isExpense) FintechTheme.colors.expenseContainer else FintechTheme.colors.incomeContainer,
+                                contentColor = if (isExpense) FintechTheme.colors.onExpenseContainer else FintechTheme.colors.onIncomeContainer,
+                                size = 38.dp,
+                                iconSize = 18.dp,
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -672,7 +682,9 @@ private fun RuleCard(
 ) {
     val payingAccName = accounts.firstOrNull { it.id == rule.payingAccountId }?.name ?: "Cuenta"
     val respAccName = accounts.firstOrNull { it.id == rule.responsibleAccountId }?.name ?: "Cuenta"
-    val catName = categories.firstOrNull { it.id == rule.categoryId }?.name ?: "Categoría"
+    val cat = categories.firstOrNull { it.id == rule.categoryId }
+    val catName = cat?.name ?: "Categoría"
+    val catIcon = cat?.icon ?: "category"
     val isExpense = rule.type == TransactionType.EXPENSE
 
     val freqLabel = rule.frequency.toDisplayLabel(
@@ -699,6 +711,14 @@ private fun RuleCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                CategoryAvatar(
+                    icon = resolveAppIcon(catIcon),
+                    containerColor = if (isExpense) FintechTheme.colors.expenseContainer else FintechTheme.colors.incomeContainer,
+                    contentColor = if (isExpense) FintechTheme.colors.onExpenseContainer else FintechTheme.colors.onIncomeContainer,
+                    size = 38.dp,
+                    iconSize = 18.dp,
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),

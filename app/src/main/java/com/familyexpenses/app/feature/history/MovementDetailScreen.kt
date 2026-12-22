@@ -1,4 +1,4 @@
-﻿package com.familyexpenses.app.feature.history
+package com.familyexpenses.app.feature.history
 
 import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.compose.foundation.BorderStroke
@@ -24,7 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -66,9 +66,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.model.TransferType
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.domain.model.MovementKind
-import com.familyexpenses.app.feature.expense.resolveCategoryIcon
 import kotlinx.coroutines.flow.collectLatest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -413,7 +413,7 @@ fun MovementDetailScreen(
                                             shape = RoundedCornerShape(50),
                                             leadingIcon = {
                                                 Icon(
-                                                    imageVector = resolveCategoryIcon(category.icon),
+                                                    imageVector = resolveAppIcon(category.icon),
                                                     contentDescription = null,
                                                     modifier = Modifier.size(16.dp),
                                                 )
@@ -473,7 +473,7 @@ fun MovementDetailScreen(
                                 ),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.CalendarToday,
+                                    imageVector = Icons.Default.CalendarMonth,
                                     contentDescription = "Cambiar fecha",
                                     modifier = Modifier.size(18.dp),
                                 )

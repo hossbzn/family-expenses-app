@@ -25,7 +25,7 @@ data class AccountsSettingsUiState(
     val accounts: List<EditableAccountItem> = emptyList(),
     val editingAccount: EditableAccountItem? = null,
     val editNameInput: String = "",
-    val editIconInput: String = "home",
+    val editIconInput: String = "home_work",
     val errorMessage: String? = null,
 )
 
@@ -39,11 +39,12 @@ class AccountsSettingsViewModel @Inject constructor(
 
     val uiState: StateFlow<AccountsSettingsUiState> = combine(
         accountRepository.observeAccounts(),
+        preferencesRepository.observeAccountIcons(),
         dialogState,
-    ) { accounts, state ->
+    ) { accounts, iconsMap, state ->
         val visible = accounts.filter { !it.isArchived }.map { account ->
-            val defaultIcon = if (account.type == AccountType.FAMILY) "home" else "person"
-            val icon = preferencesRepository.getAccountIcon(account.id) ?: defaultIcon
+            val defaultIcon = if (account.type == AccountType.FAMILY) "home_work" else "person"
+            val icon = iconsMap[account.id] ?: preferencesRepository.getAccountIcon(account.id) ?: defaultIcon
             EditableAccountItem(account = account, iconKey = icon)
         }
         AccountsSettingsUiState(
@@ -109,6 +110,6 @@ class AccountsSettingsViewModel @Inject constructor(
 private data class AccountsEditDialogState(
     val editingAccount: EditableAccountItem? = null,
     val editNameInput: String = "",
-    val editIconInput: String = "home",
+    val editIconInput: String = "home_work",
     val errorMessage: String? = null,
 )

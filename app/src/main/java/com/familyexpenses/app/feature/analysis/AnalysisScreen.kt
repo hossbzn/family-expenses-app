@@ -77,13 +77,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.domain.usecase.AnalysisCategorySlice
 import com.familyexpenses.app.domain.usecase.AnalysisEvolutionBucket
 import com.familyexpenses.app.domain.usecase.AnalysisSeriesType
 import com.familyexpenses.app.domain.usecase.MovementAccountFilter
 import com.familyexpenses.app.domain.usecase.MovementPeriodFilter
-import com.familyexpenses.app.feature.expense.resolveCategoryIcon
 import com.familyexpenses.app.ui.theme.FintechTheme
 import java.util.Locale
 import kotlin.math.abs
@@ -849,7 +849,7 @@ private fun CategoryRankingRow(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 CategoryAvatar(
-                    icon = resolveCategoryIcon(slice.categoryIcon),
+                    icon = resolveAppIcon(slice.categoryIcon),
                     containerColor = colors.primaryContainer,
                     contentColor = colors.primary,
                     size = 36.dp,

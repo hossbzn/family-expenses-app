@@ -35,10 +35,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.ui.FintechCard
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.feature.expense.CompactTransactionForm
-import com.familyexpenses.app.feature.expense.resolveCategoryIcon
 import com.familyexpenses.app.ui.theme.FintechTheme
 import kotlinx.coroutines.flow.collectLatest
 
@@ -270,7 +270,7 @@ private fun IncomeCategoriesList(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Icon(
-                        imageVector = resolveCategoryIcon(category.icon),
+                        imageVector = resolveAppIcon(category.icon),
                         contentDescription = category.name,
                         tint = contentColor,
                         modifier = Modifier.size(20.dp),

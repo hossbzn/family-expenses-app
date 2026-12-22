@@ -72,13 +72,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.domain.model.MovementKind
 import com.familyexpenses.app.domain.usecase.MovementAccountFilter
 import com.familyexpenses.app.domain.usecase.MovementPeriodFilter
 import com.familyexpenses.app.domain.usecase.MovementTypeFilter
-import com.familyexpenses.app.feature.expense.resolveCategoryIcon
 import com.familyexpenses.app.ui.theme.FintechTheme
 
 @Composable
@@ -764,7 +764,7 @@ private fun CompactMovementRow(
 
             val icon = when (row.kind) {
                 MovementKind.NORMAL_TRANSFER, MovementKind.REIMBURSEMENT -> Icons.Default.SwapHoriz
-                MovementKind.EXPENSE, MovementKind.INCOME -> resolveCategoryIcon(row.categoryIcon ?: "")
+                MovementKind.EXPENSE, MovementKind.INCOME -> resolveAppIcon(row.categoryIcon ?: "")
             }
 
             CategoryAvatar(
@@ -876,7 +876,7 @@ private fun CategoryFilterSheetContent(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            imageVector = resolveCategoryIcon(category.icon),
+                            imageVector = resolveAppIcon(category.icon),
                             contentDescription = category.name,
                             tint = if (isSelected) colors.onPrimary else colors.textPrimary,
                             modifier = Modifier.size(20.dp),

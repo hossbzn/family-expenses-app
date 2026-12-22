@@ -1,4 +1,4 @@
-﻿package com.familyexpenses.app.feature.account
+package com.familyexpenses.app.feature.account
 
 import com.familyexpenses.app.ui.theme.FintechTheme
 import androidx.compose.foundation.BorderStroke
@@ -62,7 +62,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.MoneyText
+import com.familyexpenses.app.core.ui.resolveAppIcon
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 
@@ -151,10 +153,24 @@ fun AccountDetailScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = accountTitle,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        CategoryAvatar(
+                            icon = resolveAppIcon(uiState.accountIconKey),
+                            containerColor = FintechTheme.colors.primaryContainer,
+                            contentColor = FintechTheme.colors.primary,
+                            size = 32.dp,
+                            iconSize = 18.dp,
+                        )
+                        Text(
+                            text = accountTitle,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {

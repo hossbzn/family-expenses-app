@@ -138,6 +138,7 @@ class AdvancesViewModel @Inject constructor(
             subtitle = subtitle,
             amountMinor = amountMinor,
             amountText = formatCurrency(amountMinor),
+            categoryIcon = if (isReimbursement) null else categoryIcon,
         )
     }
 
@@ -167,4 +168,5 @@ data class AdvanceHistoryRowUiModel(
     val subtitle: String,
     val amountMinor: Long,
     val amountText: String,
+    val categoryIcon: String? = null,
 )

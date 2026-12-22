@@ -91,7 +91,7 @@ No interpretar transferencias como devolución automáticamente.
 
 ## 10. Modo de privacidad global (Ocultar importes)
 - **Acceso:** Botón de ojo (`Visibility` / `VisibilityOff`) en la cabecera de Inicio junto al icono de Ajustes (⚙️) que controla una preferencia global persistente.
-- **Alcance global:** Permite mostrar u ocultar de forma global todos los importes numéricos visibles en todas las pantallas de la aplicación: Inicio, Movimientos, detalles, cuentas, Adelantos, Análisis, Recurrentes y cualquier diálogo con cantidades.
+- **Alcance global:** Permite mostrar u ocultar de forma global los importes numéricos en todas las pantallas de la aplicación (Movimientos, detalles, cuentas, Adelantos, Análisis, Recurrentes y diálogos con cantidades). En **Inicio**, oculta únicamente los saldos de las tarjetas **Familia** y **Personal** y la deuda neta de **Adelantos**, manteniendo siempre visibles los importes de los 3 **«Últimos movimientos»**.
 - **Máscara uniforme:** Al activar la privacidad, aplica una máscara uniforme de longitud fija como `"•••• €"`.
 - **En Análisis y Gráficos:** Los gráficos de evolución y anillos de categorías deben ocultar valores, escalas numéricas y etiquetas monetarias en ejes cuando el modo esté activo, evitando que permitan deducir cantidades.
 - **Exclusiones de la máscara:** NO oculta conceptos, notas, fechas, nombres de cuenta, categorías ni frecuencias de ejecución.

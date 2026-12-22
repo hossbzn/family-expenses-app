@@ -1,9 +1,12 @@
 package com.familyexpenses.app.feature.home
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import com.familyexpenses.app.core.model.AccountType
+import com.familyexpenses.app.core.ui.PRIVACY_MASK
 import com.familyexpenses.app.domain.model.HistoryItem
 import com.familyexpenses.app.domain.model.MovementKind
 import com.familyexpenses.app.ui.theme.FamilyExpensesTheme
@@ -113,5 +116,54 @@ class HomeScreenUiTest {
 
         composeRule.onNodeWithText("Casa").assertIsDisplayed()
         composeRule.onNodeWithText("Mío").assertIsDisplayed()
+    }
+
+    @Test
+    fun privacyMode_masksAccountBalancesAndAdvances_butKeepsRecentMovementsVisible() {
+        val recentExpense = HistoryItem(
+            id = "tx-recent",
+            kind = MovementKind.EXPENSE,
+            amountMinor = 12_50L,
+            occurredAt = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            payingAccountId = "acc-family",
+            payingAccountName = "Familia",
+            payingAccountType = AccountType.FAMILY,
+            responsibleAccountId = "acc-family",
+            responsibleAccountName = "Familia",
+            responsibleAccountType = AccountType.FAMILY,
+            categoryId = "cat-groceries",
+            categoryName = "Supermercado",
+            categoryIcon = "shopping_cart",
+            note = "Mercadona",
+            isAdvance = false,
+        )
+
+        val state = HomeUiState(
+            familyMonthlyNetMinor = 1000_00L,
+            personalMonthlyNetMinor = 500_00L,
+            netDebtMinor = 45_00L,
+            currentMonthName = "diciembre",
+            recentMovements = listOf(recentExpense),
+            privacyModeEnabled = true,
+        )
+
+        composeRule.setContent {
+            FamilyExpensesTheme(darkTheme = false) {
+                HomeScreen(
+                    uiState = state,
+                    onAddExpenseClick = {},
+                    onAddIncomeClick = {},
+                    onPendingSettlementClick = {},
+                    onHistoryClick = {},
+                    onAnalysisClick = {},
+                    onSettingsClick = {},
+                )
+            }
+        }
+
+        composeRule.onAllNodesWithText(PRIVACY_MASK).assertCountEquals(3)
+        composeRule.onNodeWithText("12,50", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("45,00", substring = true).assertDoesNotExist()
     }
 }

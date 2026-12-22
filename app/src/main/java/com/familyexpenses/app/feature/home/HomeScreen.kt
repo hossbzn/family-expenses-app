@@ -386,7 +386,6 @@ fun HomeScreen(
             // 5. Sección de Últimos Movimientos (3 ítems más recientes)
             RecentMovementsSection(
                 recentMovements = uiState.recentMovements,
-                privacyModeEnabled = uiState.privacyModeEnabled,
                 onMovementClick = onMovementClick,
                 onViewAllClick = onHistoryClick,
             )
@@ -594,7 +593,6 @@ private fun AdvancesBlock(
 @Composable
 private fun RecentMovementsSection(
     recentMovements: List<HistoryItem>,
-    privacyModeEnabled: Boolean,
     onMovementClick: (kind: MovementKind, id: String) -> Unit,
     onViewAllClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -639,7 +637,6 @@ private fun RecentMovementsSection(
                     recentMovements.forEachIndexed { index, item ->
                         RecentMovementRow(
                             item = item,
-                            privacyModeEnabled = privacyModeEnabled,
                             onClick = { onMovementClick(item.kind, item.id) },
                         )
                         if (index < recentMovements.size - 1) {
@@ -662,7 +659,6 @@ private fun RecentMovementsSection(
 @Composable
 private fun RecentMovementRow(
     item: HistoryItem,
-    privacyModeEnabled: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = FintechTheme.colors
@@ -740,9 +736,10 @@ private fun RecentMovementRow(
 
             Spacer(modifier = Modifier.width(8.dp))
 
+            // En Inicio, el modo privacidad oculta saldos y deuda de adelantos, pero no el detalle de últimos movimientos.
             MoneyText(
                 amountMinor = item.amountMinor,
-                isPrivacyModeEnabled = privacyModeEnabled,
+                isPrivacyModeEnabled = false,
                 showPlusSign = item.kind == MovementKind.INCOME,
                 showMinusSign = item.kind == MovementKind.EXPENSE,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),

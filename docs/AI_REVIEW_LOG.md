@@ -31,6 +31,18 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-22 (d) — Modo de privacidad en Inicio: mostrar importes de «Últimos movimientos»
+- **Rama:** `fix/curve-parser-and-kids-icon` (sobre PR #16 `09b9968`).
+- **Alcance implementado:**
+  1. **`HomeScreen.kt`:** Retirado el paso de `privacyModeEnabled` a `RecentMovementsSection` / `RecentMovementRow`, fijando `isPrivacyModeEnabled = false` en el `MoneyText` de los 3 «Últimos movimientos». Las tarjetas de saldo Familia y Personal y el bloque de Adelantos siguen respetando la máscara `•••• €`.
+  2. **Test UI (`HomeScreenUiTest.kt`):** Añadido `privacyMode_masksAccountBalancesAndAdvances_butKeepsRecentMovementsVisible` verificando exactamente 3 máscaras `•••• €`, importe `12,50` visible en «Últimos movimientos» y deuda `45,00` oculta en Adelantos.
+  3. **Documentación sincronizada:** Actualizados `docs/V6_SPEC.md`, `docs/sdd.md`, `docs/Documentacion.md` y `AGENTS.md` con la regla aprobada.
+- **Validación automática (`./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon`):**
+  - `testDebugUnitTest`: **PASA** (**191 tests en 45 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings de código propio; solo 18 avisos informativos de dependencias/AGP).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 23 MB).
+- **Pendiente:** Confirmar CI verde en PR #16 y compartir enlace del nuevo artefacto APK.
+
 ### Iteración 2026-12-22 (c) — Auditoría de estabilidad, corrección de deadlock en Room, endurecimiento de diálogos y CI
 - **Rama:** `fix/curve-parser-and-kids-icon` (sobre PR #16 `b94be9a`).
 - **Alcance implementado:**

@@ -31,6 +31,18 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-22 (e) — Migración de iconos V6.1 al restaurar copia JSON y categorías genéricas
+- **Rama:** `fix/curve-parser-and-kids-icon` (sobre `f4a6ea7`, cambios locales pendientes de commit/push).
+- **Alcance implementado:**
+  1. **`DatabaseSeeder.kt`:** Extraído `DatabaseSeeder.migrateLegacyCategoryIcon(category)` que migra `Niños` con `shopping_cart` → `child_care`, `cat-bills` con `receipt_long` → `bolt`, `cat-leisure` con `sports_esports` → `celebration`, y categorías con icono genérico `category` cuya sugerencia por nombre sea específica (p. ej. `regalos` → `card_giftcard`).
+  2. **`RoomBackupRepository.kt`:** Al restaurar una copia JSON (`replaceAll`), se aplica `DatabaseSeeder.migrateLegacyCategoryIcon` sobre las categorías restauradas y se marca la migración como aplicada, evitando que una restauración tras instalación limpia conserve iconos heredados.
+  3. **`UserPreferencesRepository.kt`:** Actualizada la clave a `icon_v61_migration_applied_v2` para ejecutar una única pasada adicional en instalaciones que ya habían restaurado copia JSON antes de este fix.
+  4. **`DatabaseSeederTest.kt`:** Ampliado el test de migración cubriendo categoría genérica `regalos` (`category` → `card_giftcard`).
+- **Validación automática y en dispositivo (Galaxy S25 `SM_S931B`):**
+  - `:app:testDebugUnitTest`: **PASA** (**191 passed, 0 failed, 0 skipped**).
+  - `:app:lintDebug`: **PASA** (**0 errores**).
+  - `:app:installDebug`: **PASA**; verificado en la BD del dispositivo tras reinicio que `Niños` → `child_care`, `Suministros` → `bolt`, `Ocio` → `celebration`, `regalos` → `card_giftcard` y `Supermercado` conserva `shopping_cart`.
+
 ### Iteración 2026-12-22 (d) — Modo de privacidad en Inicio: mostrar importes de «Últimos movimientos»
 - **Rama:** `fix/curve-parser-and-kids-icon` (sobre PR #16 `09b9968`).
 - **Alcance implementado:**

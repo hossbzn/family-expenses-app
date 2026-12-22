@@ -130,6 +130,16 @@ class DatabaseSeederTest {
                     favoritePosition = 3,
                     createdAt = now,
                 ),
+                CategoryEntity(
+                    id = "cat-gifts",
+                    name = "regalos",
+                    icon = "category",
+                    type = CategoryType.EXPENSE,
+                    orderIndex = 5,
+                    isFavorite = false,
+                    favoritePosition = null,
+                    createdAt = now,
+                ),
             ),
         )
 
@@ -139,6 +149,7 @@ class DatabaseSeederTest {
         assertEquals("child_care", afterMigration.getValue("cat-kids").icon)
         assertEquals("bolt", afterMigration.getValue("cat-bills").icon)
         assertEquals("celebration", afterMigration.getValue("cat-leisure").icon)
+        assertEquals("card_giftcard", afterMigration.getValue("cat-gifts").icon)
         assertEquals("shopping_cart", afterMigration.getValue("cat-groceries").icon)
         assertTrue(fakePrefs.hasAppliedIconV61Migration())
 

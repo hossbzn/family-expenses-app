@@ -9,6 +9,7 @@ import com.familyexpenses.app.data.local.dao.RecurrenceOccurrenceDao
 import com.familyexpenses.app.data.local.dao.RecurrenceRuleDao
 import com.familyexpenses.app.data.local.dao.TransactionDao
 import com.familyexpenses.app.data.local.dao.TransferDao
+import com.familyexpenses.app.data.seed.DatabaseSeeder
 import com.familyexpenses.app.domain.model.BackupPreferencesSnapshot
 import com.familyexpenses.app.domain.model.PortableBackupSnapshot
 import javax.inject.Inject
@@ -81,7 +82,7 @@ class RoomBackupRepository @Inject constructor(
 
             // Inserción atómica padre -> hijo
             accountDao.upsertAll(snapshot.accounts)
-            categoryDao.upsertAll(snapshot.categories)
+            categoryDao.upsertAll(snapshot.categories.map(DatabaseSeeder::migrateLegacyCategoryIcon))
             snapshot.recurrenceRules.forEach { recurrenceRuleDao.upsert(it) }
             snapshot.transactions.forEach { transactionDao.insertTransaction(it) }
             snapshot.transfers.forEach { transferDao.insertTransfer(it) }
@@ -111,5 +112,6 @@ class RoomBackupRepository @Inject constructor(
         snapshot.preferences.accountIcons.forEach { (accountId, icon) ->
             preferencesRepository.setAccountIcon(accountId, icon)
         }
+        preferencesRepository.setIconV61MigrationApplied()
     }
 }

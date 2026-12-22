@@ -184,17 +184,8 @@ class DatabaseSeeder @Inject constructor(
         if (userPreferencesRepository.hasAppliedIconV61Migration()) return
 
         val categoriesToFix = categoryDao.observeCategories().first().mapNotNull { category ->
-            when {
-                category.type == CategoryType.EXPENSE &&
-                    category.icon == "shopping_cart" &&
-                    suggestIconForCategoryName(category.name, isIncome = false) == "child_care" ->
-                    category.copy(icon = "child_care")
-                category.id == "cat-bills" && category.icon == "receipt_long" ->
-                    category.copy(icon = "bolt")
-                category.id == "cat-leisure" && category.icon == "sports_esports" ->
-                    category.copy(icon = "celebration")
-                else -> null
-            }
+            val migrated = migrateLegacyCategoryIcon(category)
+            migrated.takeIf { it != category }
         }
 
         if (categoriesToFix.isNotEmpty()) {
@@ -208,5 +199,24 @@ class DatabaseSeeder @Inject constructor(
     companion object {
         const val PERSONAL_ACCOUNT_ID = "account-personal"
         const val FAMILY_ACCOUNT_ID = "account-family"
+
+        fun migrateLegacyCategoryIcon(category: CategoryEntity): CategoryEntity {
+            val isIncome = category.type == CategoryType.INCOME
+            return when {
+                !isIncome &&
+                    category.icon == "shopping_cart" &&
+                    suggestIconForCategoryName(category.name, isIncome = false) == "child_care" ->
+                    category.copy(icon = "child_care")
+                category.id == "cat-bills" && category.icon == "receipt_long" ->
+                    category.copy(icon = "bolt")
+                category.id == "cat-leisure" && category.icon == "sports_esports" ->
+                    category.copy(icon = "celebration")
+                category.icon == "category" -> {
+                    val suggested = suggestIconForCategoryName(category.name, isIncome = isIncome)
+                    if (suggested != "category") category.copy(icon = suggested) else category
+                }
+                else -> category
+            }
+        }
     }
 }

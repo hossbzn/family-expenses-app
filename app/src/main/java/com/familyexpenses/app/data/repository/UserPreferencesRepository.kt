@@ -198,7 +198,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         private const val KEY_LAST_INCOME_ACCOUNT_ID = "last_income_account_id"
         private const val KEY_LAST_INCOME_CATEGORY_ID = "last_income_category_id"
         private const val KEY_ACCOUNT_ICON_PREFIX = "account_icon_"
-        private const val KEY_ICON_V61_MIGRATION_APPLIED = "icon_v61_migration_applied"
+        private const val KEY_ICON_V61_MIGRATION_APPLIED = "icon_v61_migration_applied_v2"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LAST_BACKUP_TIMESTAMP = "last_backup_timestamp"
         private const val KEY_PAYMENT_DETECTION_ENABLED = "payment_detection_enabled"

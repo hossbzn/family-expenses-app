@@ -201,4 +201,171 @@ class PaymentNotificationParserTest {
         assertEquals(1185L, parsed.amountMinor)
         assertEquals("Turris Caspe", parsed.merchant)
     }
+
+    @Test
+    fun `parses real Curve Pay multiline notification from screenshot with card emoji line`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "Curve\n2.50€ - Benevola Pasteleri Barcelona Esp\n💳 CRO",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.CURVE, parsed!!.source)
+        assertEquals(250L, parsed.amountMinor)
+        assertEquals("Benevola Pasteleri Barcelona", parsed.merchant)
+    }
+
+    @Test
+    fun `parses real Curve Pay notification with wrapped Esp line`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "Curve\n2.50€ - Benevola Pasteleri Barcelona\nEsp\n💳 CRO",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.CURVE, parsed!!.source)
+        assertEquals(250L, parsed.amountMinor)
+        assertEquals("Benevola Pasteleri Barcelona", parsed.merchant)
+    }
+
+    @Test
+    fun `parses Curve Pay notification with Curve Pay title and card line`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve Pay",
+            text = "2.50€ - Benevola Pasteleri Barcelona Esp\n💳 CRO",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.CURVE, parsed!!.source)
+        assertEquals(250L, parsed.amountMinor)
+        assertEquals("Benevola Pasteleri Barcelona", parsed.merchant)
+    }
+
+    @Test
+    fun `preserves Curve Pay merchant names containing in or en prepositions`() {
+        val englishPrep = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "10.64€ - Made in Spain Barcelona Esp\n💳 CRO",
+        )
+        assertNotNull(englishPrep)
+        assertEquals(1064L, englishPrep!!.amountMinor)
+        assertEquals("Made in Spain Barcelona", englishPrep.merchant)
+
+        val spanishPrep = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "10.64€ - Restaurante en Gracia\n💳 CRO",
+        )
+        assertNotNull(spanishPrep)
+        assertEquals(1064L, spanishPrep!!.amountMinor)
+        assertEquals("Restaurante en Gracia", spanishPrep.merchant)
+    }
+
+    @Test
+    fun `normalizes unicode spaces, bidi marks, dashes, pipes, leading minus and EUR suffix`() {
+        val nbspAndBidi = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve\u200E",
+            text = "\u200E-10.64\u00A0€\u202F–\u00A0Cafe Central | 💳 CRO",
+        )
+        assertNotNull(nbspAndBidi)
+        assertEquals(1064L, nbspAndBidi!!.amountMinor)
+        assertEquals("Cafe Central", nbspAndBidi.merchant)
+
+        val eurPrefixSuffix = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "€10.64 EUR - Panadería Norte Esp",
+        )
+        assertNotNull(eurPrefixSuffix)
+        assertEquals(1064L, eurPrefixSuffix!!.amountMinor)
+        assertEquals("Panadería Norte", eurPrefixSuffix.merchant)
+
+        val pipeSep = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "10.64€ | Mercado Central Barcelona Esp",
+        )
+        assertNotNull(pipeSep)
+        assertEquals(1064L, pipeSep!!.amountMinor)
+        assertEquals("Mercado Central Barcelona", pipeSep.merchant)
+    }
+
+    @Test
+    fun `parses Curve Pay when amount and merchant are in title`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "2.50€ - Benevola Pasteleri Barcelona Esp",
+            text = "💳 CRO",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(250L, parsed!!.amountMinor)
+        assertEquals("Benevola Pasteleri Barcelona", parsed.merchant)
+    }
+
+    @Test
+    fun `parses Curve Pay when merchant appears on a separate line after amount`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "Curve\n10.64€\nBenevola Pasteleri Barcelona Esp\n💳 CRO",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(1064L, parsed!!.amountMinor)
+        assertEquals("Benevola Pasteleri Barcelona", parsed.merchant)
+    }
+
+    @Test
+    fun `preserves numeric merchant names and short merchant ending in Esp`() {
+        val numericMerchant = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "10.64€ - 365 Obrador Barcelona Esp\n💳 CRO",
+        )
+        assertNotNull(numericMerchant)
+        assertEquals(1064L, numericMerchant!!.amountMinor)
+        assertEquals("365 Obrador Barcelona", numericMerchant.merchant)
+
+        val shortEsp = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "10.64€ - Bar Esp\n💳 CRO",
+        )
+        assertNotNull(shortEsp)
+        assertEquals(1064L, shortEsp!!.amountMinor)
+        assertEquals("Bar Esp", shortEsp.merchant)
+    }
+
+    @Test
+    fun `falls back to Curve and never to card emoji metadata when only amount and card exist`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "Curve\n10.64€\n💳 CRO",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(1064L, parsed!!.amountMinor)
+        assertEquals("Curve", parsed.merchant)
+    }
+
+    @Test
+    fun `parses real Crypto com notification from screenshot`() {
+        val parsed = PaymentNotificationParser.parse(
+            packageName = "co.mona.android",
+            title = "€2.50 EUR gastados en Crv*Benevola Pasteleri",
+            text = "You earned €0.07 EUR of rewards on your Crypto.com Card transaction.",
+        )
+
+        assertNotNull(parsed)
+        assertEquals(PaymentNotificationSource.CRYPTO_COM, parsed!!.source)
+        assertEquals(250L, parsed.amountMinor)
+        assertEquals("Benevola Pasteleri", parsed.merchant)
+    }
 }

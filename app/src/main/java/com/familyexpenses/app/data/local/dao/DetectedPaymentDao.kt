@@ -40,6 +40,14 @@ interface DetectedPaymentDao {
         linkedTransactionId: String? = null,
     )
 
+    @Query("UPDATE detected_payments SET merchant = :merchant, rawTitle = :rawTitle, rawText = :rawText WHERE id = :id")
+    suspend fun updateDetectedDetails(
+        id: String,
+        merchant: String,
+        rawTitle: String,
+        rawText: String,
+    )
+
     @Query("SELECT * FROM detected_payments WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): DetectedPaymentEntity?
 

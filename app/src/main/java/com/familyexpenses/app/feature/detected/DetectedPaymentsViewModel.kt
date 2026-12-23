@@ -104,6 +104,11 @@ class DetectedPaymentsViewModel @Inject constructor(
                 suggestedCategoryId = suggestedCategoryId,
                 suggestedCategoryName = categoriesById[suggestedCategoryId]?.name ?: "Otros",
                 suggestedCategoryIcon = categoriesById[suggestedCategoryId]?.icon ?: "category",
+                rawPreview = buildRawPreview(
+                    rawTitle = entity.rawTitle,
+                    rawText = entity.rawText,
+                    sourceAppName = entity.sourceAppName,
+                ),
             )
         }
 
@@ -164,6 +169,7 @@ class DetectedPaymentsViewModel @Inject constructor(
                     categoryId = item.suggestedCategoryId,
                     noteInput = item.merchant,
                     occurredAt = item.detectedAt,
+                    rawPreview = item.rawPreview,
                 ),
             )
         }
@@ -274,7 +280,7 @@ class DetectedPaymentsViewModel @Inject constructor(
 
     fun runSampleDetection(source: PaymentNotificationSource) {
         val (title, text) = when (source) {
-            PaymentNotificationSource.CURVE -> "Curve" to "Has pagado 14,50 € en Mercadona"
+            PaymentNotificationSource.CURVE -> "Curve" to "Curve\n2.50€ - Benevola Pasteleri Barcelona Esp\n💳 CRO"
             PaymentNotificationSource.SAMSUNG_PAY -> "Samsung Pay" to "Pago realizado de 8,90 € en Cafetería Central"
             PaymentNotificationSource.GOOGLE_WALLET -> "Mercadona" to "19,20 € con Mastercard •••• 1234"
             PaymentNotificationSource.CRYPTO_COM -> "Crypto.com" to "Visa Card Transaction: €12.40 at Amazon"
@@ -293,6 +299,37 @@ class DetectedPaymentsViewModel @Inject constructor(
             }
             events.emit(DetectedPaymentsEvent.Message(msg))
         }
+    }
+
+    private fun buildRawPreview(
+        rawTitle: String,
+        rawText: String,
+        sourceAppName: String,
+    ): String {
+        val lines = buildList {
+            rawTitle.lineSequence().forEach { line ->
+                val trimmed = line.trim()
+                if (trimmed.isNotEmpty()) add(trimmed)
+            }
+            rawText.lineSequence().forEach { line ->
+                val trimmed = line.trim()
+                if (trimmed.isNotEmpty()) add(trimmed)
+            }
+        }
+        val distinctLines = mutableListOf<String>()
+        val seen = mutableSetOf<String>()
+        lines.forEach { line ->
+            val key = line.lowercase(java.util.Locale.ROOT)
+            if (seen.add(key)) {
+                distinctLines += line
+            }
+        }
+        val brandKey = sourceAppName.trim().lowercase(java.util.Locale.ROOT)
+        val nonBrandLines = distinctLines.filterNot {
+            val lower = it.lowercase(java.util.Locale.ROOT)
+            lower == brandKey || (lower == "curve pay" && brandKey == "curve")
+        }
+        return nonBrandLines.ifEmpty { distinctLines }.joinToString(" · ")
     }
 
     private fun buildSourceSettings(): List<PaymentSourceSettingUiModel> =
@@ -331,6 +368,7 @@ data class DetectedPaymentItemUiModel(
     val suggestedCategoryId: String,
     val suggestedCategoryName: String,
     val suggestedCategoryIcon: String,
+    val rawPreview: String = "",
 )
 
 data class PaymentSourceSettingUiModel(
@@ -348,6 +386,7 @@ data class ReviewDetectedPaymentState(
     val categoryId: String,
     val noteInput: String,
     val occurredAt: Long,
+    val rawPreview: String = "",
 )
 
 data class DetectedPaymentsUiState(

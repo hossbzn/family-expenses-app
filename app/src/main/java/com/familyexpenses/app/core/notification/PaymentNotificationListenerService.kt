@@ -1,6 +1,5 @@
 package com.familyexpenses.app.core.notification
 
-import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.familyexpenses.app.core.model.PaymentNotificationSource
@@ -26,18 +25,17 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         val packageName = sbn.packageName ?: return
         if (PaymentNotificationSource.fromPackageName(packageName) == null) return
 
-        val extras = sbn.notification?.extras ?: return
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-        val text = bigText ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+        val notification = sbn.notification ?: return
+        if (NotificationPayloadExtractor.isGroupSummary(notification)) return
+        val payload = NotificationPayloadExtractor.extract(notification)
         val postedAt = sbn.postTime.takeIf { it > 0L } ?: System.currentTimeMillis()
 
         serviceScope.launch {
             runCatching {
                 processPaymentNotificationUseCase(
                     packageName = packageName,
-                    title = title,
-                    text = text,
+                    title = payload.title,
+                    text = payload.text,
                     detectedAt = postedAt,
                 )
             }

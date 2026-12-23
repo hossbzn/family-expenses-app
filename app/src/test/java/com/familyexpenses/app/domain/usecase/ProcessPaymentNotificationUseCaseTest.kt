@@ -51,6 +51,12 @@ class ProcessPaymentNotificationUseCaseTest {
             }
         }
 
+        override suspend fun updateDetectedDetails(id: String, merchant: String, rawTitle: String, rawText: String) {
+            detectedPayments.value = detectedPayments.value.map {
+                if (it.id == id) it.copy(merchant = merchant, rawTitle = rawTitle, rawText = rawText) else it
+            }
+        }
+
         override suspend fun getById(id: String): DetectedPaymentEntity? =
             detectedPayments.value.firstOrNull { it.id == id }
 
@@ -168,5 +174,49 @@ class ProcessPaymentNotificationUseCaseTest {
 
         assertFalse(inserted)
         assertTrue(detectedPayments.value.isEmpty())
+    }
+
+    @Test
+    fun `enriches pending generic Curve payment when richer notification arrives within 2 minutes`() = runTest {
+        val firstInserted = useCase(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "Curve\n2.50€\n💳 CRO",
+            detectedAt = 3_000_000L,
+        )
+        assertTrue(firstInserted)
+        assertEquals("Curve", detectedPayments.value.single().merchant)
+
+        val secondInserted = useCase(
+            packageName = "co.mona.android",
+            title = "€2.50 EUR gastados en Crv*Benevola Pasteleri",
+            text = "You earned €0.07 EUR of rewards on your Crypto.com Card transaction.",
+            detectedAt = 3_015_000L,
+        )
+        assertFalse(secondInserted)
+        assertEquals(1, detectedPayments.value.size)
+        assertEquals("Benevola Pasteleri", detectedPayments.value.single().merchant)
+        assertEquals("€2.50 EUR gastados en Crv*Benevola Pasteleri", detectedPayments.value.single().rawTitle)
+    }
+
+    @Test
+    fun `does not overwrite already resolved merchant on duplicate within 2 minutes`() = runTest {
+        val firstInserted = useCase(
+            packageName = "com.imaginecurve.curve.prd",
+            title = "Curve",
+            text = "Curve\n2.50€ - Benevola Pasteleri Barcelona Esp\n💳 CRO",
+            detectedAt = 4_000_000L,
+        )
+        assertTrue(firstInserted)
+
+        val secondInserted = useCase(
+            packageName = "co.mona.android",
+            title = "€2.50 EUR gastados en Crv*Otro Comercio",
+            text = "You earned €0.07 EUR of rewards on your Crypto.com Card transaction.",
+            detectedAt = 4_010_000L,
+        )
+        assertFalse(secondInserted)
+        assertEquals(1, detectedPayments.value.size)
+        assertEquals("Benevola Pasteleri Barcelona", detectedPayments.value.single().merchant)
     }
 }

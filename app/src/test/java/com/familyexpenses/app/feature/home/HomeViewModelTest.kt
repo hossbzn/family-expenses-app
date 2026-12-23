@@ -200,6 +200,7 @@ class HomeViewModelTest {
             override suspend fun insert(payment: com.familyexpenses.app.data.local.entity.DetectedPaymentEntity) {}
             override suspend fun findRecentDuplicate(amountMinor: Long, minTimestamp: Long, maxTimestamp: Long): com.familyexpenses.app.data.local.entity.DetectedPaymentEntity? = null
             override suspend fun updateStatus(id: String, status: com.familyexpenses.app.core.model.DetectedPaymentStatus, linkedTransactionId: String?) {}
+            override suspend fun updateDetectedDetails(id: String, merchant: String, rawTitle: String, rawText: String) {}
             override suspend fun getById(id: String): com.familyexpenses.app.data.local.entity.DetectedPaymentEntity? = null
             override suspend fun dismissAllPending() {}
         }
@@ -514,6 +515,7 @@ class HomeViewModelTest {
             override suspend fun insert(payment: com.familyexpenses.app.data.local.entity.DetectedPaymentEntity) {}
             override suspend fun findRecentDuplicate(amountMinor: Long, minTimestamp: Long, maxTimestamp: Long): com.familyexpenses.app.data.local.entity.DetectedPaymentEntity? = null
             override suspend fun updateStatus(id: String, status: com.familyexpenses.app.core.model.DetectedPaymentStatus, linkedTransactionId: String?) {}
+            override suspend fun updateDetectedDetails(id: String, merchant: String, rawTitle: String, rawText: String) {}
             override suspend fun getById(id: String): com.familyexpenses.app.data.local.entity.DetectedPaymentEntity? = null
             override suspend fun dismissAllPending() {}
         }

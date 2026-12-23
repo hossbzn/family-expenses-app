@@ -86,6 +86,11 @@ class ConfirmDetectedPaymentUseCaseTest {
                 if (it.id == id) it.copy(status = status, linkedTransactionId = linkedTransactionId) else it
             }
         }
+        override suspend fun updateDetectedDetails(id: String, merchant: String, rawTitle: String, rawText: String) {
+            detectedPayments.value = detectedPayments.value.map {
+                if (it.id == id) it.copy(merchant = merchant, rawTitle = rawTitle, rawText = rawText) else it
+            }
+        }
         override suspend fun getById(id: String): DetectedPaymentEntity? =
             detectedPayments.value.firstOrNull { it.id == id }
         override suspend fun dismissAllPending() {}

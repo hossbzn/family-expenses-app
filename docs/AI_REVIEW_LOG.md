@@ -31,6 +31,34 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-23 — Endurecimiento del detector y parser de notificaciones Curve Pay
+- **Rama:** `fix/curve-notification-parser` (sobre `main` `1f95209`).
+- **Contexto:** Capturas reales de Galaxy S25 mostraban `Revisar pago (Curve)` con `Comercio / nota: Curve` (`10,64`) y notificación expandida de Curve Pay con formato multilínea `Curve` / `2.50€ - Benevola Pasteleri Barcelona Esp` / `💳 CRO` (junto a Crypto.com `€2.50 EUR gastados en Crv*Benevola Pasteleri`).
+- **Alcance implementado:**
+  1. **`NotificationPayloadExtractor.kt` y `PaymentNotificationListenerService.kt`:**
+     - Se ignoran notificaciones resumen (`FLAG_GROUP_SUMMARY`) para no envenenar la ventana antiduplicados de 2 min.
+     - Se extrae `EXTRA_TITLE_BIG`/`EXTRA_TITLE` y se recolectan sin duplicados `EXTRA_BIG_TEXT`, `EXTRA_TEXT`, `EXTRA_TEXT_LINES` (`InboxStyle`), mensajes de `NotificationCompat.MessagingStyle` y fallback a `tickerText` (evitando perder `EXTRA_TEXT` cuando `EXTRA_BIG_TEXT` está vacío o es complementario).
+  2. **`PaymentNotificationParser.kt`:**
+     - Normalización de saltos de línea, caracteres invisibles/bidi (`\u200B`–`\u200F`, `\u202A`–`\u202E`, `\u2060`, `\u2066`–`\u2069`, `\uFEFF`) y espacios Unicode (`\u00A0`, `\u202F`, etc.) preservando espacios internos múltiples.
+     - Evaluación línea a línea priorizando `AMOUNT_DASH_MERCHANT` antes de `MERCHANT_PREPOSITION` (evita truncar comercios con `en`/`at`/`in`), soporte de `AMOUNT_SPACE_MERCHANT` con filtro de stopwords y fallback a líneas sin importe ni metadatos.
+     - Filtrado explícito de líneas genéricas/metadatos de tarjeta (`💳 CRO`, tarjetas enmascaradas, títulos Curve/pago genéricos, solo puntuación) manteniendo nombres numéricos (`365 Obrador`), limpieza de prefijo `curve*`/`crv*` y sufijos ISO-3 de país (`Esp`, etc.) solo tras múltiples palabras (`Bar Esp` intacto).
+     - Expuesto `isGenericMerchant(...)` para reutilizar en deduplicación.
+  3. **`DetectedPaymentDao.kt` y `ProcessPaymentNotificationUseCase.kt`:**
+     - Añadida consulta `updateDetectedDetails(...)` (sin cambios de esquema Room). Si llega un duplicado en la ventana de 2 min mientras el registro previo sigue `PENDING` con comercio genérico (p. ej. `"Curve"`) y la nueva notificación trae un comercio real, se enriquece in-place sin crear duplicado ni sobrescribir comercios ya resueltos.
+  4. **`DetectedPaymentsViewModel.kt` y `DetectedPaymentsScreen.kt`:**
+     - Muestra de prueba de Curve actualizada al payload real multilínea (`2.50€ - Benevola Pasteleri Barcelona Esp` + `💳 CRO`).
+     - Añadido `rawPreview` discreto en la hoja «Revisar pago» oculto automáticamente cuando el Modo de Privacidad está activo.
+  5. **Tests:**
+     - Ampliado `PaymentNotificationParserTest.kt` (+10 tests, 23 en total).
+     - Creado `NotificationPayloadExtractorTest.kt` (5 tests Robolectric).
+     - Ampliado `ProcessPaymentNotificationUseCaseTest.kt` (+2 tests, 5 en total).
+     - Actualizados dobles de `DetectedPaymentDao` en `ConfirmDetectedPaymentUseCaseTest.kt` y `HomeViewModelTest.kt`.
+- **Validación automática:**
+  - `testDebugUnitTest`: **PASA** (**208 tests en 46 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings en archivos modificados; 22 avisos totales existentes).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 22 MB).
+- **Pendiente:** Confirmación visual/funcional en Galaxy S25 tras el próximo pago real con Curve Pay.
+
 ### Iteración 2026-12-22 (e) — Migración de iconos V6.1 al restaurar copia JSON y categorías genéricas
 - **Rama:** `fix/curve-parser-and-kids-icon` (sobre `f4a6ea7`, cambios locales pendientes de commit/push).
 - **Alcance implementado:**

@@ -540,6 +540,16 @@ fun DetectedPaymentsScreen(
                     color = colors.textPrimary,
                 )
 
+                if (!uiState.privacyModeEnabled && review.rawPreview.isNotBlank()) {
+                    Text(
+                        text = review.rawPreview,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
                 OutlinedTextField(
                     value = review.amountInput,
                     onValueChange = onReviewAmountChanged,

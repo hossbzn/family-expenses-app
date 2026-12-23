@@ -36,7 +36,20 @@ class ProcessPaymentNotificationUseCase @Inject constructor(
         val minTs = detectedAt - DUPLICATE_WINDOW_MS
         val maxTs = detectedAt + DUPLICATE_WINDOW_MS
 
-        if (detectedPaymentDao.findRecentDuplicate(parsed.amountMinor, minTs, maxTs) != null) {
+        val recentDuplicate = detectedPaymentDao.findRecentDuplicate(parsed.amountMinor, minTs, maxTs)
+        if (recentDuplicate != null) {
+            if (
+                recentDuplicate.status == DetectedPaymentStatus.PENDING &&
+                PaymentNotificationParser.isGenericMerchant(recentDuplicate.merchant) &&
+                !PaymentNotificationParser.isGenericMerchant(parsed.merchant)
+            ) {
+                detectedPaymentDao.updateDetectedDetails(
+                    id = recentDuplicate.id,
+                    merchant = parsed.merchant,
+                    rawTitle = title.orEmpty(),
+                    rawText = text.orEmpty(),
+                )
+            }
             return false
         }
 

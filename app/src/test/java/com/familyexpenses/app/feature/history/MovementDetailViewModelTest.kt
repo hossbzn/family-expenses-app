@@ -18,6 +18,7 @@ import com.familyexpenses.app.data.repository.AccountRepository
 import com.familyexpenses.app.data.repository.CategoryRepository
 import com.familyexpenses.app.data.repository.ExpenseRepository
 import com.familyexpenses.app.data.repository.TransferRepository
+import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.domain.model.MovementKind
 import com.familyexpenses.app.domain.usecase.ComputeNetDebtUseCase
 import com.familyexpenses.app.domain.usecase.UpdateTransactionUseCase
@@ -90,6 +91,7 @@ class MovementDetailViewModelTest {
     private val categoriesFlow = MutableStateFlow(listOf(foodCategory, homeCategory))
     private val transactionsFlow = MutableStateFlow<List<TransactionEntity>>(emptyList())
     private val transfersFlow = MutableStateFlow<List<TransferEntity>>(emptyList())
+    private val privacyFlow = MutableStateFlow(false)
 
     private val fakeAccountDao = object : AccountDao {
         override suspend fun upsert(account: AccountEntity) {}
@@ -140,6 +142,27 @@ class MovementDetailViewModelTest {
         }
     }
 
+    private val fakePreferences = object : UserPreferencesRepository {
+        override fun observePrivacyModeEnabled(): Flow<Boolean> = privacyFlow
+        override fun setPrivacyModeEnabled(enabled: Boolean) { privacyFlow.value = enabled }
+        override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(true)
+        override fun setNotificationsEnabled(enabled: Boolean) {}
+        override fun getLastNotifiedPendingFingerprint(): String = ""
+        override fun setLastNotifiedPendingFingerprint(fingerprint: String) {}
+        override fun getLastExpensePayingAccountId(): String? = null
+        override fun setLastExpensePayingAccountId(accountId: String) {}
+        override fun getLastExpenseResponsibleAccountId(): String? = null
+        override fun setLastExpenseResponsibleAccountId(accountId: String) {}
+        override fun getLastExpenseCategoryId(): String? = null
+        override fun setLastExpenseCategoryId(categoryId: String) {}
+        override fun getLastIncomeAccountId(): String? = null
+        override fun setLastIncomeAccountId(accountId: String) {}
+        override fun getLastIncomeCategoryId(): String? = null
+        override fun setLastIncomeCategoryId(categoryId: String) {}
+        override fun getAccountIcon(accountId: String): String? = null
+        override fun setAccountIcon(accountId: String, icon: String) {}
+    }
+
     private lateinit var accountRepository: AccountRepository
     private lateinit var categoryRepository: CategoryRepository
     private lateinit var expenseRepository: ExpenseRepository
@@ -151,6 +174,7 @@ class MovementDetailViewModelTest {
         Dispatchers.setMain(testDispatcher)
         transactionsFlow.value = emptyList()
         transfersFlow.value = emptyList()
+        privacyFlow.value = false
 
         accountRepository = AccountRepository(fakeAccountDao)
         categoryRepository = CategoryRepository(fakeCategoryDao)
@@ -173,6 +197,7 @@ class MovementDetailViewModelTest {
             ),
             accountRepository = accountRepository,
             categoryRepository = categoryRepository,
+            userPreferencesRepository = fakePreferences,
             expenseRepository = expenseRepository,
             transferRepository = transferRepository,
             updateTransactionUseCase = UpdateTransactionUseCase(accountRepository, categoryRepository, expenseRepository),
@@ -313,5 +338,45 @@ class MovementDetailViewModelTest {
         assertEquals(6000L, transfersFlow.value.first().amountMinor)
         val remainingDebt = computeNetDebtUseCase.compute(accountsFlow.value, transactionsFlow.value, transfersFlow.value)
         assertEquals(2000L, remainingDebt)
+    }
+
+    @Test
+    fun `privacy mode reflects preference, toggles, and preserves amount when editing other fields`() = runTest {
+        transactionsFlow.value = listOf(
+            TransactionEntity(
+                id = "tx-priv",
+                type = TransactionType.EXPENSE,
+                amountMinor = 4250L,
+                payingAccountId = "account-personal",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-food",
+                occurredAt = 1000L,
+                note = "Original",
+                source = TransactionSource.MANUAL,
+                createdAt = 1000L,
+            ),
+        )
+        privacyFlow.value = true
+
+        val viewModel = createViewModel(MovementKind.EXPENSE, "tx-priv")
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.privacyModeEnabled)
+
+        viewModel.onNoteChanged("Actualizada")
+        viewModel.onCategorySelected("cat-home")
+        advanceUntilIdle()
+        viewModel.saveChanges()
+        advanceUntilIdle()
+
+        val updated = transactionsFlow.value.first()
+        assertEquals(4250L, updated.amountMinor)
+        assertEquals("Actualizada", updated.note)
+        assertEquals("cat-home", updated.categoryId)
+
+        viewModel.onTogglePrivacyMode()
+        advanceUntilIdle()
+        assertTrue(!viewModel.uiState.value.privacyModeEnabled)
     }
 }

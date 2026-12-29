@@ -26,15 +26,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePickerDialog
@@ -60,24 +58,32 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.familyexpenses.app.core.model.CategoryType
+import com.familyexpenses.app.core.ui.AccountFilterDropdown
 import com.familyexpenses.app.core.ui.CategoryAvatar
+import com.familyexpenses.app.core.ui.CompactPeriodBar
 import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.core.ui.resolveAppIcon
-import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.domain.model.MovementKind
 import com.familyexpenses.app.domain.usecase.MovementAccountFilter
-import com.familyexpenses.app.domain.usecase.MovementPeriodFilter
 import com.familyexpenses.app.domain.usecase.MovementTypeFilter
 import com.familyexpenses.app.ui.theme.FintechTheme
 
@@ -104,6 +110,7 @@ fun HistoryRoute(
         onCategorySelected = viewModel::onCategorySelected,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
         onToggleSearch = viewModel::onToggleSearch,
+        onTogglePrivacyMode = viewModel::onTogglePrivacyMode,
         onOpenCategorySheet = viewModel::onOpenCategorySheet,
         onDismissCategorySheet = viewModel::onDismissCategorySheet,
         onSelectMonthPeriod = viewModel::onSelectMonthPeriod,
@@ -132,6 +139,7 @@ fun HistoryScreen(
     onCategorySelected: (String?) -> Unit,
     onSearchQueryChanged: (String) -> Unit,
     onToggleSearch: () -> Unit,
+    onTogglePrivacyMode: () -> Unit = {},
     onOpenCategorySheet: () -> Unit,
     onDismissCategorySheet: () -> Unit,
     onSelectMonthPeriod: () -> Unit,
@@ -146,6 +154,22 @@ fun HistoryScreen(
 ) {
     val listState = rememberLazyListState()
     val colors = FintechTheme.colors
+    val haptics = LocalHapticFeedback.current
+    val searchFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(uiState.isSearchExpanded) {
+        if (uiState.isSearchExpanded) {
+            runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
+
+    val selectedAccountLabel = when (val filter = uiState.criteria.accountFilter) {
+        MovementAccountFilter.All -> "Todas"
+        is MovementAccountFilter.Account -> uiState.accounts
+            .firstOrNull { it.id == filter.accountId }
+            ?.name
+            ?: "Cuenta"
+    }
 
     Scaffold(
         containerColor = colors.background,
@@ -156,6 +180,8 @@ fun HistoryScreen(
                         text = "Movimientos",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -170,10 +196,41 @@ fun HistoryScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onToggleSearch) {
+                    AccountFilterDropdown(
+                        accounts = uiState.accounts,
+                        selectedLabel = selectedAccountLabel,
+                        selectedFilter = uiState.criteria.accountFilter,
+                        onFilterSelected = onAccountFilterSelected,
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleSearch()
+                        },
+                    ) {
                         Icon(
                             imageVector = if (uiState.isSearchExpanded) Icons.Default.Close else Icons.Default.Search,
-                            contentDescription = "Buscar movimientos",
+                            contentDescription = if (uiState.isSearchExpanded) "Cerrar búsqueda" else "Buscar movimientos",
+                            tint = colors.primary,
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTogglePrivacyMode()
+                        },
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.privacyModeEnabled) {
+                                Icons.Default.VisibilityOff
+                            } else {
+                                Icons.Default.Visibility
+                            },
+                            contentDescription = if (uiState.privacyModeEnabled) {
+                                "Mostrar importes"
+                            } else {
+                                "Ocultar importes"
+                            },
                             tint = colors.primary,
                         )
                     }
@@ -237,7 +294,7 @@ fun HistoryScreen(
                 OutlinedTextField(
                     value = uiState.criteria.searchQuery,
                     onValueChange = onSearchQueryChanged,
-                    placeholder = { Text("Buscar por nota, categoría o cuenta...") },
+                    placeholder = { Text("Buscar por concepto, categoría o importe...") },
                     singleLine = true,
                     shape = RoundedCornerShape(10.dp),
                     trailingIcon = {
@@ -249,31 +306,25 @@ fun HistoryScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .focusRequester(searchFocusRequester),
                 )
             }
 
-            // Filtro principal de cuenta: Todas / Familia / Personal
-            AccountSegmentedFilter(
-                accounts = uiState.accounts,
-                selectedFilter = uiState.criteria.accountFilter,
-                onFilterSelected = onAccountFilterSelected,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-
-            // Selector de periodo (Mes, 12 meses, Año, Personalizado) + navegación < >
-            PeriodFilterSection(
+            // Barra única compacta de periodo + selector de granularidad
+            CompactPeriodBar(
                 periodFilter = uiState.criteria.periodFilter,
                 periodLabel = uiState.periodLabel,
+                canGoNext = uiState.canGoNextPeriod,
+                onPrevious = onPreviousPeriod,
+                onNext = onNextPeriod,
                 onSelectMonth = onSelectMonthPeriod,
                 onSelectLast12Months = onSelectLast12MonthsPeriod,
                 onSelectYear = onSelectYearPeriod,
                 onOpenCustom = onOpenCustomPeriod,
-                onPrevious = onPreviousPeriod,
-                onNext = onNextPeriod,
             )
 
-            // Filtros secundarios: Tipo y Categoría
+            // Filtros secundarios: Categoría y Tipo
             SecondaryFiltersRow(
                 selectedType = uiState.criteria.typeFilter,
                 selectedCategoryName = uiState.selectedCategoryName,
@@ -288,48 +339,6 @@ fun HistoryScreen(
                 uiState.criteria.typeFilter != MovementTypeFilter.ALL ||
                 uiState.criteria.categoryId != null ||
                 uiState.criteria.searchQuery.isNotBlank()
-
-            if (totalMovements > 0 || hasActiveFilters) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = if (totalMovements == 1) "1 movimiento" else "$totalMovements movimientos",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.textSecondary,
-                    )
-                    if (hasActiveFilters) {
-                        Surface(
-                            onClick = onResetFilters,
-                            shape = CircleShape,
-                            color = colors.surfaceElevated,
-                            border = BorderStroke(1.dp, colors.outline),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = null,
-                                    tint = colors.primary,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                                Text(
-                                    text = "Limpiar filtros",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.primary,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
 
             // Lista compacta de dos líneas agrupada por día descendente en tarjetas Fintech
             if (uiState.dayGroups.isEmpty()) {
@@ -356,10 +365,53 @@ fun HistoryScreen(
             } else {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("history_list"),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    item(key = "results_meta") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = if (totalMovements == 1) "1 movimiento" else "$totalMovements movimientos",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textSecondary,
+                            )
+                            if (hasActiveFilters) {
+                                Surface(
+                                    onClick = onResetFilters,
+                                    shape = CircleShape,
+                                    color = colors.surfaceElevated,
+                                    border = BorderStroke(1.dp, colors.outline),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = null,
+                                            tint = colors.primary,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Text(
+                                            text = "Limpiar filtros",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = colors.primary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     items(
                         items = uiState.dayGroups,
                         key = { "group_${it.date}" },
@@ -403,9 +455,11 @@ fun HistoryScreen(
         ModalBottomSheet(
             onDismissRequest = onDismissCategorySheet,
             sheetState = sheetState,
+            containerColor = colors.surface,
         ) {
             CategoryFilterSheetContent(
                 categories = uiState.categories,
+                selectedType = uiState.criteria.typeFilter,
                 selectedCategoryId = uiState.criteria.categoryId,
                 onCategorySelected = onCategorySelected,
             )
@@ -445,193 +499,6 @@ fun HistoryScreen(
             )
         }
     }
-}
-
-@Composable
-private fun AccountSegmentedFilter(
-    accounts: List<AccountEntity>,
-    selectedFilter: MovementAccountFilter,
-    onFilterSelected: (MovementAccountFilter) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        val isAllSelected = selectedFilter is MovementAccountFilter.All
-        AccountSegmentChip(
-            label = "Todas",
-            isSelected = isAllSelected,
-            modifier = Modifier.weight(1f),
-            onClick = { onFilterSelected(MovementAccountFilter.All) },
-        )
-        accounts.forEach { account ->
-            val isSelected = selectedFilter is MovementAccountFilter.Account &&
-                selectedFilter.accountId == account.id
-            AccountSegmentChip(
-                label = account.name,
-                isSelected = isSelected,
-                modifier = Modifier.weight(1f),
-                onClick = { onFilterSelected(MovementAccountFilter.Account(account.id)) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun AccountSegmentChip(
-    label: String,
-    isSelected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val colors = FintechTheme.colors
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = CircleShape,
-        color = if (isSelected) colors.primary else colors.surface,
-        border = if (isSelected) null else BorderStroke(1.dp, colors.outline),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                ),
-                color = if (isSelected) colors.onPrimary else colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PeriodFilterSection(
-    periodFilter: MovementPeriodFilter,
-    periodLabel: String,
-    onSelectMonth: () -> Unit,
-    onSelectLast12Months: () -> Unit,
-    onSelectYear: () -> Unit,
-    onOpenCustom: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            item {
-                PeriodChip(
-                    label = "Mes",
-                    selected = periodFilter is MovementPeriodFilter.Month,
-                    onClick = onSelectMonth,
-                )
-            }
-            item {
-                PeriodChip(
-                    label = "12 meses",
-                    selected = periodFilter is MovementPeriodFilter.Last12Months,
-                    onClick = onSelectLast12Months,
-                )
-            }
-            item {
-                PeriodChip(
-                    label = "Año",
-                    selected = periodFilter is MovementPeriodFilter.Year,
-                    onClick = onSelectYear,
-                )
-            }
-            item {
-                PeriodChip(
-                    label = "Personalizado",
-                    selected = periodFilter is MovementPeriodFilter.Custom,
-                    onClick = onOpenCustom,
-                )
-            }
-        }
-
-        val supportsStepping = periodFilter is MovementPeriodFilter.Month ||
-            periodFilter is MovementPeriodFilter.Year
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            if (supportsStepping) {
-                IconButton(onClick = onPrevious) {
-                    Icon(Icons.Default.ChevronLeft, contentDescription = "Periodo anterior")
-                }
-            } else {
-                Spacer(modifier = Modifier.size(48.dp))
-            }
-
-            val colors = FintechTheme.colors
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = periodLabel,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.textPrimary,
-                )
-            }
-
-            if (supportsStepping) {
-                IconButton(onClick = onNext) {
-                    Icon(Icons.Default.ChevronRight, contentDescription = "Periodo siguiente")
-                }
-            } else if (periodFilter is MovementPeriodFilter.Custom) {
-                TextButton(onClick = onOpenCustom) {
-                    Text("Cambiar")
-                }
-            } else {
-                Spacer(modifier = Modifier.size(48.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PeriodChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = FintechTheme.colors
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        shape = CircleShape,
-        label = { Text(label) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = colors.primary,
-            selectedLabelColor = colors.onPrimary,
-            containerColor = colors.surface,
-            labelColor = colors.textPrimary,
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = colors.outline,
-            selectedBorderColor = colors.primary,
-        ),
-    )
 }
 
 @Composable
@@ -819,10 +686,30 @@ private fun CompactMovementRow(
 @Composable
 private fun CategoryFilterSheetContent(
     categories: List<CategoryEntity>,
+    selectedType: MovementTypeFilter,
     selectedCategoryId: String?,
     onCategorySelected: (String?) -> Unit,
 ) {
     val colors = FintechTheme.colors
+    val comparator = remember { compareBy<CategoryEntity>({ it.isArchived }, { it.orderIndex }) }
+    val expenseCategories = remember(categories) {
+        categories.filter { it.type == CategoryType.EXPENSE }.sortedWith(comparator)
+    }
+    val incomeCategories = remember(categories) {
+        categories.filter { it.type == CategoryType.INCOME }.sortedWith(comparator)
+    }
+
+    val sections: List<Pair<String?, List<CategoryEntity>>> = when (selectedType) {
+        MovementTypeFilter.EXPENSES, MovementTypeFilter.ADVANCES ->
+            listOf(null to expenseCategories)
+        MovementTypeFilter.INCOMES ->
+            listOf(null to incomeCategories)
+        else -> buildList {
+            if (expenseCategories.isNotEmpty()) add("Gastos" to expenseCategories)
+            if (incomeCategories.isNotEmpty()) add("Ingresos" to incomeCategories)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -838,54 +725,95 @@ private fun CategoryFilterSheetContent(
 
         Card(
             onClick = { onCategorySelected(null) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(
                 containerColor = if (selectedCategoryId == null) colors.primary else colors.surfaceElevated,
             ),
         ) {
-            Text(
-                text = "Todas las categorías",
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (selectedCategoryId == null) colors.onPrimary else colors.textPrimary,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = "Todas las categorías",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (selectedCategoryId == null) colors.onPrimary else colors.textPrimary,
+                )
+            }
         }
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 320.dp),
+                .heightIn(max = 340.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            items(categories) { category ->
-                val isSelected = category.id == selectedCategoryId
-                Card(
-                    onClick = { onCategorySelected(category.id) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) colors.primary else colors.surfaceElevated,
-                    ),
-                ) {
-                    Row(
+            sections.forEach { (header, sectionCategories) ->
+                if (header != null) {
+                    item(key = "header_$header") {
+                        Text(
+                            text = header,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
+                        )
+                    }
+                }
+                items(
+                    items = sectionCategories,
+                    key = { it.id },
+                ) { category ->
+                    val isSelected = category.id == selectedCategoryId
+                    Card(
+                        onClick = { onCategorySelected(category.id) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isSelected) colors.primary else colors.surfaceElevated,
+                        ),
                     ) {
-                        Icon(
-                            imageVector = resolveAppIcon(category.icon),
-                            contentDescription = category.name,
-                            tint = if (isSelected) colors.onPrimary else colors.textPrimary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            text = category.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (isSelected) colors.onPrimary else colors.textPrimary,
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = resolveAppIcon(category.icon),
+                                contentDescription = category.name,
+                                tint = if (isSelected) colors.onPrimary else colors.textPrimary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = category.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (isSelected) colors.onPrimary else colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (category.isArchived) {
+                                Text(
+                                    text = "Archivada",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isSelected) {
+                                        colors.onPrimary.copy(alpha = 0.8f)
+                                    } else {
+                                        colors.textSecondary
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }

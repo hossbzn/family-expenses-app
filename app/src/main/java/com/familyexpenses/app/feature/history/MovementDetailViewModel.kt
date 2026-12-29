@@ -12,6 +12,7 @@ import com.familyexpenses.app.data.repository.AccountRepository
 import com.familyexpenses.app.data.repository.CategoryRepository
 import com.familyexpenses.app.data.repository.ExpenseRepository
 import com.familyexpenses.app.data.repository.TransferRepository
+import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.domain.model.MovementKind
 import com.familyexpenses.app.domain.usecase.UpdateTransactionUseCase
 import com.familyexpenses.app.domain.usecase.UpdateTransferUseCase
@@ -33,6 +34,7 @@ class MovementDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
     private val expenseRepository: ExpenseRepository,
     private val transferRepository: TransferRepository,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
@@ -116,8 +118,9 @@ class MovementDetailViewModel @Inject constructor(
     val uiState: StateFlow<MovementDetailUiState> = combine(
         accountRepository.observeAccounts(),
         categoryRepository.observeCategories(),
+        userPreferencesRepository.observePrivacyModeEnabled(),
         formState,
-    ) { accounts, categories, form ->
+    ) { accounts, categories, privacyEnabled, form ->
         val activeAccounts = accounts.filter { !it.isArchived }
         val relevantCategories = when (form.kind) {
             MovementKind.EXPENSE -> categories.filter { it.type == CategoryType.EXPENSE }
@@ -163,12 +166,17 @@ class MovementDetailViewModel @Inject constructor(
             isSaving = form.isSaving,
             errorMessage = form.errorMessage,
             isSaveEnabled = isSaveEnabled,
+            privacyModeEnabled = privacyEnabled,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = MovementDetailUiState(kind = movementKind),
     )
+
+    fun onTogglePrivacyMode() {
+        userPreferencesRepository.setPrivacyModeEnabled(!uiState.value.privacyModeEnabled)
+    }
 
     fun onAmountChanged(input: String) {
         val sanitized = sanitizeDecimalInput(input)
@@ -385,6 +393,7 @@ data class MovementDetailUiState(
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
     val isSaveEnabled: Boolean = false,
+    val privacyModeEnabled: Boolean = false,
 )
 
 sealed interface MovementDetailEvent {

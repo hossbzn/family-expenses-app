@@ -117,7 +117,55 @@ class FilterMovementsUseCase @Inject constructor() {
         return (item.note?.contains(query, ignoreCase = true) == true) ||
             (item.categoryName?.contains(query, ignoreCase = true) == true) ||
             item.payingAccountName.contains(query, ignoreCase = true) ||
-            item.responsibleAccountName.contains(query, ignoreCase = true)
+            item.responsibleAccountName.contains(query, ignoreCase = true) ||
+            matchesAmount(item.amountMinor, query)
+    }
+
+    private fun matchesAmount(amountMinor: Long, query: String): Boolean {
+        val cleaned = query
+            .replace("€", "")
+            .replace("eur", "", ignoreCase = true)
+            .replace(" ", "")
+            .replace("\u00A0", "")
+            .trimStart('+', '-', '−')
+        val normalizedQuery = normalizeNumericSearchQuery(cleaned) ?: return false
+
+        val absMinor = kotlin.math.abs(amountMinor)
+        val euros = absMinor / 100L
+        val cents = absMinor % 100L
+        val fullComma = "$euros,${cents.toString().padStart(2, '0')}"
+        val compactComma = when {
+            cents == 0L -> euros.toString()
+            cents % 10L == 0L -> "$euros,${cents / 10L}"
+            else -> fullComma
+        }
+
+        return fullComma.contains(normalizedQuery) ||
+            compactComma.contains(normalizedQuery) ||
+            euros.toString() == normalizedQuery
+    }
+
+    private fun normalizeNumericSearchQuery(cleaned: String): String? {
+        if (cleaned.isEmpty() || cleaned.none { it.isDigit() }) return null
+        if (cleaned.any { !it.isDigit() && it != ',' && it != '.' }) return null
+
+        val hasComma = cleaned.contains(',')
+        val hasDot = cleaned.contains('.')
+        val normalized = when {
+            hasComma && hasDot -> cleaned.replace(".", "")
+            hasDot -> {
+                val parts = cleaned.split('.')
+                when {
+                    parts.size == 2 && parts[1].length in 1..2 -> "${parts[0]},${parts[1]}"
+                    parts.drop(1).all { it.length == 3 } -> parts.joinToString("")
+                    else -> return null
+                }
+            }
+            else -> cleaned
+        }
+
+        if (normalized.count { it == ',' } > 1) return null
+        return normalized
     }
 
     fun resolveDateRange(periodFilter: MovementPeriodFilter): Pair<LocalDate, LocalDate> =

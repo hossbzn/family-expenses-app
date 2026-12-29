@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.model.TransferType
+import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.domain.model.MovementKind
@@ -98,6 +101,7 @@ fun MovementDetailRoute(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
+        onTogglePrivacyMode = viewModel::onTogglePrivacyMode,
         onAmountChanged = viewModel::onAmountChanged,
         onPayingAccountSelected = viewModel::onPayingAccountSelected,
         onResponsibleAccountSelected = viewModel::onResponsibleAccountSelected,
@@ -118,6 +122,7 @@ fun MovementDetailScreen(
     uiState: MovementDetailUiState,
     snackbarHostState: SnackbarHostState,
     onNavigateBack: () -> Unit,
+    onTogglePrivacyMode: () -> Unit = {},
     onAmountChanged: (String) -> Unit,
     onPayingAccountSelected: (String) -> Unit,
     onResponsibleAccountSelected: (String) -> Unit,
@@ -161,6 +166,26 @@ fun MovementDetailScreen(
                 },
                 actions = {
                     if (!uiState.isLoading && !uiState.notFound) {
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onTogglePrivacyMode()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = if (uiState.privacyModeEnabled) {
+                                    Icons.Default.VisibilityOff
+                                } else {
+                                    Icons.Default.Visibility
+                                },
+                                contentDescription = if (uiState.privacyModeEnabled) {
+                                    "Mostrar importes"
+                                } else {
+                                    "Ocultar importes"
+                                },
+                                tint = FintechTheme.colors.primary,
+                            )
+                        }
                         IconButton(onClick = onDeleteClick) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -269,15 +294,61 @@ fun MovementDetailScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            OutlinedTextField(
-                                value = uiState.amountInput,
-                                onValueChange = onAmountChanged,
-                                label = { Text("Importe (€)") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            if (uiState.privacyModeEnabled) {
+                                Surface(
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onTogglePrivacyMode()
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = FintechTheme.colors.surfaceElevated,
+                                    border = BorderStroke(1.dp, FintechTheme.colors.outline),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 56.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = "Importe",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = FintechTheme.colors.textSecondary,
+                                            )
+                                            MoneyText(
+                                                amountMinor = uiState.amountMinor,
+                                                isPrivacyModeEnabled = true,
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                ),
+                                                color = FintechTheme.colors.textPrimary,
+                                            )
+                                        }
+                                        Text(
+                                            text = "Mostrar",
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
+                                            color = FintechTheme.colors.primary,
+                                        )
+                                    }
+                                }
+                            } else {
+                                OutlinedTextField(
+                                    value = uiState.amountInput,
+                                    onValueChange = onAmountChanged,
+                                    label = { Text("Importe (€)") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
 
                             when (uiState.kind) {
                                 MovementKind.EXPENSE -> {
@@ -565,7 +636,7 @@ private fun AccountSelectionRow(
                     onClick = { onSelected(account.id) },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 42.dp),
+                        .heightIn(min = 48.dp),
                     shape = RoundedCornerShape(50),
                     color = if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
                     border = BorderStroke(1.dp, if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),
@@ -594,7 +665,7 @@ private fun TypeOptionChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 42.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(50),
         color = if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.background,
         border = BorderStroke(1.dp, if (isSelected) FintechTheme.colors.primary else FintechTheme.colors.outline),

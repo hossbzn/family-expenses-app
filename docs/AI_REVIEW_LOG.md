@@ -31,6 +31,32 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-29 (c) — Reorganización compacta de Movimientos y privacidad en Detalle
+- **Rama:** `feat/history-redesign` (sobre `main` `af8c1e6`).
+- **Alcance implementado:**
+  1. **`FilterHeaderComponents.kt` (nuevo componente compartido) y `AnalysisScreen.kt`:**
+     - Extraídos `AccountFilterDropdown` y `CompactPeriodBar` desde `AnalysisScreen` a `core/ui/FilterHeaderComponents.kt` para unificar cabecera y barra de periodo entre Análisis y Movimientos.
+  2. **`FilterMovementsUseCase.kt`:**
+     - Ampliado `matchesSearch(...)` con búsqueda por importe (`matchesAmount` / `normalizeNumericSearchQuery`) usando exclusivamente aritmética entera `Long` (soporta enteros, coma, punto decimal, separador de miles y `€`/`EUR`).
+  3. **`HistoryViewModel.kt` y `HistoryScreen.kt`:**
+     - Cabecera compacta alineada con Análisis V6.2: título `Movimientos` + desplegable de cuenta (`Todas` / `Familia` / `Personal`) + lupa con autofoco (placeholder actualizado con importe) + botón de **Modo de Privacidad** (ojo).
+     - Sustituidos los controles apilados por `CompactPeriodBar` (bloqueando avanzar a periodos futuros vía `canGoNextPeriod` y guarda en `onNextPeriod()`) y movida la fila `results_meta` (contador + `Limpiar filtros`) dentro de `LazyColumn`.
+     - `onTypeFilterSelected(...)` limpia automáticamente categorías incompatibles al cambiar a `TRANSFERS`, `REIMBURSEMENTS`, `INCOMES` o `EXPENSES`/`ADVANCES`.
+     - `CategoryFilterSheetContent` agrupa en **Gastos** e **Ingresos** (o filtra según tipo activo), ordena activas primero por `orderIndex`, etiqueta categorías archivadas con `"Archivada"` y asegura objetivos táctiles `>= 48 dp`.
+  4. **`MovementDetailViewModel.kt` y `MovementDetailScreen.kt`:**
+     - Corregido bug de privacidad: `MovementDetailViewModel` ahora observa `observePrivacyModeEnabled()` y expone `onTogglePrivacyMode()`.
+     - Botón de ojo añadido en cabecera junto a Eliminar; con privacidad activa el campo de importe muestra `MoneyText` (`"•••• €"`) en un `Surface` pulsable para revelar (sin exponer `amountInput` en texto plano).
+     - Elevados los objetivos táctiles de `AccountSelectionRow` y `TypeOptionChip` a `48 dp`. Sin botón «Duplicar hoy» (descartado por el usuario).
+  5. **Tests y documentación:**
+     - Ampliados `FilterMovementsUseCaseTest.kt` (+1), `HistoryViewModelTest.kt` (+3) y `MovementDetailViewModelTest.kt` (+1).
+     - Creado `HistoryScreenUiTest.kt` (4 tests Compose Robolectric `w360dp-h780dp` cubriendo claro/oscuro, desplegable de cuenta, privacidad en Movimientos, hoja agrupada con archivadas y máscara en Detalle).
+     - Sincronizados `docs/V6_SPEC.md` y `docs/Documentacion.md`.
+- **Validación automática (`./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon`):**
+  - `testDebugUnitTest`: **PASA** (**229 tests en 49 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings en archivos modificados; 22 avisos preexistentes totales).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 22 MB).
+- **Pendiente:** Revisión visual/interactiva en Galaxy S25 antes de fusionar.
+
 ### Iteración 2026-12-29 (b) — Validación funcional en Galaxy S25 y cierre documental (`V6-17`, `V6-29`)
 - **Rama / PR:** `feat/analysis-redesign` → `main` (PR #18).
 - **Evidencia de CI y pruebas:**

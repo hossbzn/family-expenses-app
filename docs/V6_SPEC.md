@@ -54,11 +54,13 @@ No interpretar transferencias como devolución automáticamente.
 - Guardar vuelve a Inicio con opción de deshacer; salir con cambios sin guardar requiere confirmación.
 
 ## 5. Movimientos
-- Lista compacta de DOS líneas, por día y descendente, sin resumen mensual.
+- Cabecera compacta unificada con Análisis: desplegable de cuenta (`Todas` / `Familia` / `Personal`), botón de búsqueda plegable con autofoco y botón de **Modo de Privacidad** (icono de ojo).
+- Barra única de periodo (`< fecha >` sin avanzar a periodos futuros + selector de granularidad `Mes / 12 m / Año / Personalizado`) y fila compacta de filtros secundarios (chip de categoría y chips de tipo).
+- Lista compacta de DOS líneas, por día y descendente, sin resumen mensual (contador de movimientos y acceso «Limpiar filtros» integrados al inicio de la lista).
 - Filtro principal Todas/Familia/Personal: para gastos usa cuenta RESPONSABLE; para ingresos la destinataria; transferencias/devoluciones visibles cuando participa la cuenta.
-- Buscar, filtrar categoría/tipo/periodo; tipos gastos, ingresos, adelantos (como atributo del gasto, NO gasto duplicado), transferencias y devoluciones.
+- Buscar por concepto/nota, categoría, cuenta o **importe** (entero, coma, punto o `€`); filtrar por tipo (`Todos`, `Gastos`, `Ingresos`, `Adelantos` como atributo del gasto sin duplicar, `Transferencias`, `Devoluciones`) y por categoría en hoja modal agrupada (**Gastos** / **Ingresos**, activas primero y archivadas etiquetadas). Al cambiar a un tipo incompatible se limpia la categoría seleccionada.
 - Periodos: mes a mes, últimos 12 meses móviles, años naturales, personalizado.
-- Pulsar fila abre detalle para editar/eliminar; conservar estado de filtros al volver. Mostrar origen/destino en transferencias y adelantos.
+- Pulsar fila abre detalle para editar/eliminar (respetando el Modo de Privacidad al ocultar el importe editable hasta mostrarlo); conservar estado de filtros al volver. Mostrar origen/destino en transferencias y adelantos.
 
 ## 6. Análisis
 - Cabecera compacta con selector desplegable de cuenta (`Todas` / `Familia` / `Personal`), botón de Modo de Privacidad (ojo) y barra única de periodo (`< fecha >` sin avanzar a periodos futuros + selector de granularidad `Mes / 12 m / Año / Personalizado`).

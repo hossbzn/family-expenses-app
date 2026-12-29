@@ -31,6 +31,16 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-29 (b) — Validación funcional en Galaxy S25 y cierre documental (`V6-17`, `V6-29`)
+- **Rama / PR:** `feat/analysis-redesign` → `main` (PR #18).
+- **Evidencia de CI y pruebas:**
+  - `Android CI` (`build-and-test`, run `52477199724`) en **SUCCESS** sobre el commit `c1342a2` (`feat/analysis-redesign`), cubriendo `38cab68` (rediseño de Análisis V6.2) y `c1342a2` (memoria del último pago detectado y tarjetas enriquecidas `V6-29`).
+  - Validación automática previa: `testDebugUnitTest` (**220 tests en 48 suites, 0 fallos**), `lintDebug` (**0 errores**) y `assembleDebug` correcto.
+- **Validación funcional en dispositivo:**
+  - APK debug actualizado en Google Drive (`1a8DLrXBTIRlNi5Panen3svZiEwxZTBlx`) e instalado/revisado por el usuario en Galaxy S25, aprobando el resultado y autorizando la fusión del PR #18.
+- **Cierre documental:**
+  - Actualizados `docs/BACKLOG.md` y `docs/SPRINT.md` pasando **`V6-17`** y **`V6-29`** de `REVIEW` a **`DONE`**. `V6-18` permanece en `REVIEW`.
+
 ### Iteración 2026-12-29 — Memoria del último pago detectado y tarjetas enriquecidas (`V6-29`, `UX-014`)
 - **Rama:** `feat/analysis-redesign` (sobre commit `38cab68`).
 - **Alcance implementado:**

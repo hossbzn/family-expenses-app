@@ -34,6 +34,7 @@ Este documento recoge observaciones surgidas del uso real de Family Expenses ant
 | UX-011 | Registro de movimientos | Rediseñar y unificar Nuevo gasto y Nuevo ingreso para pantallas compactas | Alta | MOVIDA_A_BACKLOG (`V6-18`) |
 | UX-012 | Inicio | Evitar scroll/estiramiento innecesario en la pantalla de bienvenida cuando todo cabe en pantalla | Alta | IMPLEMENTADA (REVIEW) |
 | UX-013 | Registro de movimientos | Anclar el teclado numérico encima de «Guardar» eliminando el hueco vacío inferior en Nuevo gasto e Ingreso | Alta | IMPLEMENTADA (REVIEW) |
+| UX-014 | Pagos detectados | Recordar la configuración del último pago detectado y mostrar más contexto en las tarjetas para validar rápido | Alta | MOVIDA_A_BACKLOG (`V6-29`) |
 
 ## Observaciones registradas
 
@@ -169,6 +170,16 @@ Este documento recoge observaciones surgidas del uso real de Family Expenses ant
 - **Comportamiento deseado:** Anclar el teclado numérico en la parte inferior, justo encima del botón «Guardar» (aprovechando el espacio libre superior/intermedio para que el teclado quede a altura cómoda del pulgar), manteniendo desplazamiento accesible si se amplía la fuente del sistema.
 - **Frecuencia:** Siempre.
 - **Estado:** `IMPLEMENTADA (REVIEW)` — implementado en `CompactTransactionForm.kt` (`BoxWithConstraints` + `heightIn(min = minContentHeight)` + `Arrangement.SpaceBetween`) junto con la cuadrícula 2×4 de favoritas en `AddExpenseScreen.kt`.
+
+### UX-014 — Recordar último pago detectado y enriquecer tarjetas de notificaciones
+
+- **Fecha:** 2026-12-28
+- **Área:** Pagos detectados (`DetectedPaymentsViewModel.kt`, `DetectedPaymentsScreen.kt`)
+- **Contexto:** Uso real en Galaxy S25 con 2–3 notificaciones pendientes habitualmente.
+- **Observación:** Las tarjetas solo mostraban `"Cuenta · Categoría"`, ocultaban `rawPreview` hasta abrir «Revisar», no distinguían «Pagado desde» de «Gasto de» ni recordaban la última configuración confirmada en pagos detectados.
+- **Comportamiento deseado:** Recordar última pagadora/responsable/categoría confirmadas en pagos detectados (priorizando el historial real de cada comercio no genérico), mostrar `rawPreview` (oculto en privacidad), origen de la sugerencia, cuentas separadas con aviso de adelanto y edición rápida inline en la tarjeta.
+- **Frecuencia:** Frecuente.
+- **Estado:** `MOVIDA_A_BACKLOG` — incorporada a `V6-29`.
 
 ## Plantilla para nuevas observaciones
 

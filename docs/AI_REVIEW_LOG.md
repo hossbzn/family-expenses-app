@@ -31,6 +31,29 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-29 — Memoria del último pago detectado y tarjetas enriquecidas (`V6-29`, `UX-014`)
+- **Rama:** `feat/analysis-redesign` (sobre commit `38cab68`).
+- **Alcance implementado:**
+  1. **`UserPreferencesRepository.kt`:**
+     - Añadidos getters/setters con valores por defecto en interfaz e implementación `SharedPreferences` para recordar `last_detected_paying_account_id`, `last_detected_responsible_account_id` y `last_detected_category_id`.
+  2. **`SuggestCategoryForMerchantUseCase.kt`:**
+     - Añadidos `MerchantExpenseSuggestion(categoryId, responsibleAccountId)` y `suggestForMerchant(...)` devolviendo la última categoría y cuenta responsable del comercio e ignorando nombres genéricos (`PaymentNotificationParser.isGenericMerchant(...)`, p. ej. `"Curve"`).
+     - `suggestCategoryId(...)` delega en `suggestForMerchant(...)?.categoryId`.
+  3. **`DetectedPaymentsViewModel.kt`:**
+     - Añadidos `DetectedSuggestionOrigin` (`MERCHANT_HISTORY`, `LAST_DETECTED`, `DEFAULT`), `defaultResponsibleAccountName` e `isAdvance` en `DetectedPaymentItemUiModel`.
+     - Prioridad inteligente: historial del comercio (categoría + responsable) > último pago detectado > últimas elecciones de gasto > defaults (`configuredSourcePayingId` tiene prioridad para pagadora).
+     - Añadidos overrides inline por tarjeta (`onCardPayingAccountChanged`, `onCardResponsibleAccountChanged`, `onCardCategoryChanged`), propagados a `confirmQuick` y `openReview`, persistidos en preferencias al confirmar (`confirmQuick`/`confirmReview`) y refrescados reactivamente al resto de pendientes mediante `preferencesVersion`. Limpieza automática al confirmar/descartar.
+  4. **`DetectedPaymentsScreen.kt`:**
+     - Rediseñada `DetectedPaymentCard` con chip de origen (`Habitual` / `Último pago` / `Por defecto`), `rawPreview` de la notificación original (oculto completamente en Modo de Privacidad), dos selectores pill de 1 toque (`Pagado desde` y `Gasto de`) con aviso explícito de adelanto cuando difieren, selector rápido inline de categoría (`AnimatedVisibility` + `FlowRow` ordenando favoritas primero) y botones `Confirmar`/`Revisar`/`Descartar` con objetivos táctiles mínimos de `48 dp` y feedback háptico.
+  5. **Tests y documentación:**
+     - Creados `DetectedPaymentsViewModelTest.kt` (4 tests) y `DetectedPaymentsScreenUiTest.kt` (2 tests Compose Robolectric `w360dp-h780dp` claro/oscuro y privacidad ocultando `rawPreview`).
+     - Actualizados `docs/MEJORAS_POTENCIALES.md` (`UX-014`) y `docs/BACKLOG.md` (`V6-29` en `REVIEW`).
+- **Validación automática (`./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon`):**
+  - `testDebugUnitTest`: **PASA** (**220 tests en 48 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings en archivos tocados; 22 avisos totales existentes).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 22 MB).
+- **Pendiente:** Confirmación visual/interactiva de `V6-29` y del rediseño de Análisis V6.2 en Galaxy S25.
+
 ### Iteración 2026-12-28 — Rediseño completo de Análisis V6.2 (claridad, Balance, gráficas interactivas y privacidad)
 - **Rama:** `feat/analysis-redesign` (sobre `main` `f672636`).
 - **Alcance implementado:**

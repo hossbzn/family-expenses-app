@@ -1,5 +1,6 @@
 package com.familyexpenses.app.feature.detected
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,9 +30,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,6 +91,7 @@ import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.MoneyText
 import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
+import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.ui.theme.FintechTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -146,6 +152,9 @@ fun DetectedPaymentsRoute(
         onReviewCategorySelected = viewModel::onReviewCategorySelected,
         onReviewNoteChanged = viewModel::onReviewNoteChanged,
         onConfirmReview = viewModel::confirmReview,
+        onCardPayingAccountChanged = viewModel::onCardPayingAccountChanged,
+        onCardResponsibleAccountChanged = viewModel::onCardResponsibleAccountChanged,
+        onCardCategoryChanged = viewModel::onCardCategoryChanged,
     )
 }
 
@@ -172,6 +181,9 @@ fun DetectedPaymentsScreen(
     onReviewCategorySelected: (String) -> Unit,
     onReviewNoteChanged: (String) -> Unit,
     onConfirmReview: () -> Unit,
+    onCardPayingAccountChanged: (String, String) -> Unit = { _, _ -> },
+    onCardResponsibleAccountChanged: (String, String) -> Unit = { _, _ -> },
+    onCardCategoryChanged: (String, String) -> Unit = { _, _ -> },
 ) {
     val colors = FintechTheme.colors
     val haptics = LocalHapticFeedback.current
@@ -308,8 +320,22 @@ fun DetectedPaymentsScreen(
                         items(uiState.pendingItems, key = { it.id }) { item ->
                             DetectedPaymentCard(
                                 item = item,
+                                accounts = uiState.accounts,
+                                expenseCategories = uiState.expenseCategories,
                                 privacyModeEnabled = uiState.privacyModeEnabled,
                                 isBusy = uiState.isBusy,
+                                onPayingAccountChanged = { accountId ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onCardPayingAccountChanged(item.id, accountId)
+                                },
+                                onResponsibleAccountChanged = { accountId ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onCardResponsibleAccountChanged(item.id, accountId)
+                                },
+                                onCategoryChanged = { categoryId ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onCardCategoryChanged(item.id, categoryId)
+                                },
                                 onConfirmClick = {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onConfirmQuick(item)
@@ -647,22 +673,60 @@ fun DetectedPaymentsScreen(
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun DetectedPaymentCard(
     item: DetectedPaymentItemUiModel,
+    accounts: List<AccountEntity>,
+    expenseCategories: List<CategoryEntity>,
     privacyModeEnabled: Boolean,
     isBusy: Boolean,
+    onPayingAccountChanged: (String) -> Unit,
+    onResponsibleAccountChanged: (String) -> Unit,
+    onCategoryChanged: (String) -> Unit,
     onConfirmClick: () -> Unit,
     onReviewClick: () -> Unit,
     onDismissClick: () -> Unit,
 ) {
     val colors = FintechTheme.colors
+    var categoryExpanded by remember(item.id) { mutableStateOf(false) }
     val formattedDate = remember(item.detectedAt) {
         SimpleDateFormat("d MMM · HH:mm", Locale("es", "ES")).format(Date(item.detectedAt))
+    }
+    val orderedCategories = remember(expenseCategories) {
+        expenseCategories.sortedWith(
+            compareByDescending<CategoryEntity> { it.isFavorite }
+                .thenBy { it.favoritePosition ?: Int.MAX_VALUE }
+                .thenBy { it.orderIndex }
+                .thenBy { it.name },
+        )
+    }
+
+    val originLabel = when (item.suggestionOrigin) {
+        DetectedSuggestionOrigin.MERCHANT_HISTORY -> "Habitual"
+        DetectedSuggestionOrigin.LAST_DETECTED -> "Último pago"
+        DetectedSuggestionOrigin.DEFAULT -> "Por defecto"
+    }
+    val originContainerColor = when (item.suggestionOrigin) {
+        DetectedSuggestionOrigin.MERCHANT_HISTORY -> colors.incomeContainer
+        DetectedSuggestionOrigin.LAST_DETECTED -> colors.primaryContainer
+        DetectedSuggestionOrigin.DEFAULT -> colors.surfaceElevated
+    }
+    val originContentColor = when (item.suggestionOrigin) {
+        DetectedSuggestionOrigin.MERCHANT_HISTORY -> colors.onIncomeContainer
+        DetectedSuggestionOrigin.LAST_DETECTED -> colors.onPrimaryContainer
+        DetectedSuggestionOrigin.DEFAULT -> colors.textSecondary
+    }
+
+    fun nextAccountId(currentId: String): String? {
+        if (accounts.size <= 1) return null
+        val currentIdx = accounts.indexOfFirst { it.id == currentId }
+        val nextIdx = if (currentIdx < 0) 0 else (currentIdx + 1) % accounts.size
+        return accounts[nextIdx].id
     }
 
     Surface(
         color = colors.surface,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, colors.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -672,21 +736,38 @@ private fun DetectedPaymentCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // Cabecera: app fuente + origen de sugerencia + fecha/hora
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = colors.primaryContainer,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = item.sourceAppName,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.primaryContainer,
+                    ) {
+                        Text(
+                            text = item.sourceAppName,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = originContainerColor,
+                    ) {
+                        Text(
+                            text = originLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = originContentColor,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
                 }
                 Text(
                     text = formattedDate,
@@ -695,6 +776,7 @@ private fun DetectedPaymentCard(
                 )
             }
 
+            // Fila principal: icono categoría + comercio + importe
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -704,33 +786,177 @@ private fun DetectedPaymentCard(
                     icon = resolveAppIcon(item.suggestedCategoryIcon),
                     containerColor = colors.expenseContainer,
                     contentColor = colors.onExpenseContainer,
-                    size = 38.dp,
-                    iconSize = 18.dp,
+                    size = 40.dp,
+                    iconSize = 20.dp,
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.merchant,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "${item.defaultPayingAccountName} · ${item.suggestedCategoryName}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                }
+                Text(
+                    text = item.merchant,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 MoneyText(
                     amountMinor = item.amountMinor,
                     isPrivacyModeEnabled = privacyModeEnabled,
+                    showMinusSign = true,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = colors.expenseRed,
                 )
             }
 
+            // Vista previa de la notificación original (oculta en Modo de Privacidad)
+            if (!privacyModeEnabled && item.rawPreview.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.surfaceElevated,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = item.rawPreview,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    )
+                }
+            }
+
+            // Bloque contable interactivo (1 toque para alternar cuenta)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                InlineAccountTogglePill(
+                    label = "Pagado desde",
+                    accountName = item.defaultPayingAccountName,
+                    canToggle = !isBusy && accounts.size > 1,
+                    onClick = {
+                        nextAccountId(item.defaultPayingAccountId)?.let(onPayingAccountChanged)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                InlineAccountTogglePill(
+                    label = "Gasto de",
+                    accountName = item.defaultResponsibleAccountName,
+                    canToggle = !isBusy && accounts.size > 1,
+                    onClick = {
+                        nextAccountId(item.defaultResponsibleAccountId)?.let(onResponsibleAccountChanged)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            if (item.isAdvance) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.primaryContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "Adelanto: ${item.defaultPayingAccountName} → ${item.defaultResponsibleAccountName}",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+
+            // Selector rápido de categoría inline
+            Surface(
+                onClick = { categoryExpanded = !categoryExpanded },
+                enabled = !isBusy && orderedCategories.isNotEmpty(),
+                shape = RoundedCornerShape(12.dp),
+                color = colors.surfaceElevated,
+                border = BorderStroke(1.dp, if (categoryExpanded) colors.primary else colors.outline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = "Categoría",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textSecondary,
+                        )
+                        Icon(
+                            imageVector = resolveAppIcon(item.suggestedCategoryIcon),
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = item.suggestedCategoryName,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(
+                        imageVector = if (categoryExpanded) {
+                            Icons.Default.KeyboardArrowUp
+                        } else {
+                            Icons.Default.KeyboardArrowDown
+                        },
+                        contentDescription = if (categoryExpanded) "Ocultar categorías" else "Cambiar categoría",
+                        tint = colors.textSecondary,
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = categoryExpanded) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    orderedCategories.forEach { category ->
+                        val selected = category.id == item.suggestedCategoryId
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                onCategoryChanged(category.id)
+                                categoryExpanded = false
+                            },
+                            shape = CircleShape,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = resolveAppIcon(category.icon),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = { Text(category.name) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = colors.background,
+                                labelColor = colors.textPrimary,
+                                iconColor = colors.textSecondary,
+                                selectedContainerColor = colors.primary,
+                                selectedLabelColor = colors.onPrimary,
+                                selectedLeadingIconColor = colors.onPrimary,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            // Acciones rápidas
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -741,8 +967,8 @@ private fun DetectedPaymentCard(
                     enabled = !isBusy,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 44.dp),
-                    shape = RoundedCornerShape(50),
+                        .heightIn(min = 48.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.primary,
                         contentColor = colors.onPrimary,
@@ -760,8 +986,8 @@ private fun DetectedPaymentCard(
                 OutlinedButton(
                     onClick = onReviewClick,
                     enabled = !isBusy,
-                    modifier = Modifier.heightIn(min = 44.dp),
-                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = CircleShape,
                     border = BorderStroke(1.dp, colors.outline),
                 ) {
                     Icon(
@@ -776,6 +1002,7 @@ private fun DetectedPaymentCard(
                 IconButton(
                     onClick = onDismissClick,
                     enabled = !isBusy,
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -783,6 +1010,57 @@ private fun DetectedPaymentCard(
                         tint = colors.textSecondary,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InlineAccountTogglePill(
+    label: String,
+    accountName: String,
+    canToggle: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FintechTheme.colors
+    Surface(
+        onClick = onClick,
+        enabled = canToggle,
+        shape = RoundedCornerShape(12.dp),
+        color = colors.surfaceElevated,
+        border = BorderStroke(1.dp, colors.outline),
+        modifier = modifier.heightIn(min = 48.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                )
+                Text(
+                    text = accountName,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (canToggle) {
+                Icon(
+                    imageVector = Icons.Default.SwapHoriz,
+                    contentDescription = "Cambiar $label",
+                    tint = colors.primary,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
     }

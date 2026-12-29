@@ -394,6 +394,16 @@
 - [x] Interfaz Fintech V6 (`DetectedPaymentsScreen`, banner en Inicio y acceso en Ajustes) y tests (`PaymentNotificationParserTest`, `ProcessPaymentNotificationUseCaseTest`, `ConfirmDetectedPaymentUseCaseTest`).
 - [x] **Validación:** Validado por el usuario.
 
+### V6-29 — Memoria del último pago detectado y tarjetas de validación rápida (REVIEW, P1)
+**Origen:** `UX-014` de `MEJORAS_POTENCIALES.md`.
+
+**Como usuario** quiero que la bandeja de «Pagos detectados» recuerde la configuración del último pago confirmado y muestre más contexto en cada tarjeta para validar 2–3 notificaciones rápidamente sin abrir «Revisar».
+
+- [x] Persistir en `UserPreferencesRepository` la última cuenta pagadora, cuenta responsable y categoría confirmadas en Pagos detectados (`confirmQuick` y `confirmReview`) con propagación inmediata al resto de pendientes.
+- [x] Ampliar `SuggestCategoryForMerchantUseCase.suggestForMerchant(...)` para sugerir categoría y cuenta responsable desde el historial del comercio, ignorando nombres genéricos (`Curve`, etc.).
+- [x] Enriquecer `DetectedPaymentCard` con chip de origen (`Habitual` / `Último pago` / `Por defecto`), `rawPreview` (oculto en Modo de Privacidad), selectores interactivos de **Pagado desde** y **Gasto de** con aviso de adelanto cuando difieren, y selector rápido inline de categoría (`48 dp`).
+- [x] Pruebas unitarias y UI Compose (`DetectedPaymentsViewModelTest`, `DetectedPaymentsScreenUiTest`). Pendiente únicamente confirmación visual en Galaxy S25.
+
 ---
 
 ### Riesgos y Decisiones Cerradas

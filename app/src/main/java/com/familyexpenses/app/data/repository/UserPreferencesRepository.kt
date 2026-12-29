@@ -44,6 +44,12 @@ interface UserPreferencesRepository {
     fun setPaymentSourceEnabled(sourceKey: String, enabled: Boolean) = Unit
     fun getPaymentSourceDefaultAccountId(sourceKey: String): String? = null
     fun setPaymentSourceDefaultAccountId(sourceKey: String, accountId: String) = Unit
+    fun getLastDetectedPayingAccountId(): String? = null
+    fun setLastDetectedPayingAccountId(accountId: String) = Unit
+    fun getLastDetectedResponsibleAccountId(): String? = null
+    fun setLastDetectedResponsibleAccountId(accountId: String) = Unit
+    fun getLastDetectedCategoryId(): String? = null
+    fun setLastDetectedCategoryId(categoryId: String) = Unit
 }
 
 @Singleton
@@ -187,6 +193,27 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         prefs.edit { putString("$KEY_PAYMENT_SOURCE_ACCOUNT_PREFIX$sourceKey", accountId) }
     }
 
+    override fun getLastDetectedPayingAccountId(): String? =
+        prefs.getString(KEY_LAST_DETECTED_PAYING_ACCOUNT_ID, null)
+
+    override fun setLastDetectedPayingAccountId(accountId: String) {
+        prefs.edit { putString(KEY_LAST_DETECTED_PAYING_ACCOUNT_ID, accountId) }
+    }
+
+    override fun getLastDetectedResponsibleAccountId(): String? =
+        prefs.getString(KEY_LAST_DETECTED_RESPONSIBLE_ACCOUNT_ID, null)
+
+    override fun setLastDetectedResponsibleAccountId(accountId: String) {
+        prefs.edit { putString(KEY_LAST_DETECTED_RESPONSIBLE_ACCOUNT_ID, accountId) }
+    }
+
+    override fun getLastDetectedCategoryId(): String? =
+        prefs.getString(KEY_LAST_DETECTED_CATEGORY_ID, null)
+
+    override fun setLastDetectedCategoryId(categoryId: String) {
+        prefs.edit { putString(KEY_LAST_DETECTED_CATEGORY_ID, categoryId) }
+    }
+
     companion object {
         private const val PREFS_NAME = "family_expenses_user_prefs"
         private const val KEY_PRIVACY_MODE_ENABLED = "privacy_mode_enabled"
@@ -204,5 +231,8 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         private const val KEY_PAYMENT_DETECTION_ENABLED = "payment_detection_enabled"
         private const val KEY_PAYMENT_SOURCE_ENABLED_PREFIX = "payment_source_enabled_"
         private const val KEY_PAYMENT_SOURCE_ACCOUNT_PREFIX = "payment_source_account_"
+        private const val KEY_LAST_DETECTED_PAYING_ACCOUNT_ID = "last_detected_paying_account_id"
+        private const val KEY_LAST_DETECTED_RESPONSIBLE_ACCOUNT_ID = "last_detected_responsible_account_id"
+        private const val KEY_LAST_DETECTED_CATEGORY_ID = "last_detected_category_id"
     }
 }

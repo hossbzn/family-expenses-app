@@ -31,6 +31,11 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-29 (d) — Validación en Galaxy S25 y fusión de Movimientos V6.2 / Privacidad en Detalle (PR #19)
+- **Rama / PR:** `feat/history-redesign` → `main` (PR #19).
+- **Evidencia CI automática:** `Android CI` (`build-and-test`, run `52482045986`) en **SUCCESS** sobre `37e52e4` (**229 tests en 49 suites**, `lintDebug` **0 errores**, `assembleDebug` OK).
+- **Validación funcional en dispositivo:** APK actualizado en `00_Inbox` (`1a8DLrXBTIRlNi5Panen3svZiEwxZTBlx`), instalado y probado por el usuario en Galaxy S25 confirmando funcionamiento correcto y autorizando la fusión en `main`.
+
 ### Iteración 2026-12-29 (c) — Reorganización compacta de Movimientos y privacidad en Detalle
 - **Rama:** `feat/history-redesign` (sobre `main` `af8c1e6`).
 - **Alcance implementado:**

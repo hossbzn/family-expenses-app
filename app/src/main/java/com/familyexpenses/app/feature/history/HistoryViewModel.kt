@@ -3,6 +3,7 @@ package com.familyexpenses.app.feature.history
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.familyexpenses.app.core.model.CategoryType
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.data.local.entity.CategoryEntity
 import com.familyexpenses.app.data.repository.AccountRepository
@@ -39,7 +40,7 @@ class HistoryViewModel @Inject constructor(
     getHistoryUseCase: GetHistoryUseCase,
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
-    userPreferencesRepository: UserPreferencesRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
     private val filterMovementsUseCase: FilterMovementsUseCase,
 ) : ViewModel() {
 
@@ -115,6 +116,7 @@ class HistoryViewModel @Inject constructor(
             selectedCategoryName = selectedCategory?.name,
             criteria = state.criteria,
             periodLabel = formatPeriodLabel(state.criteria.periodFilter),
+            canGoNextPeriod = canAdvancePeriod(state.criteria.periodFilter),
             dayGroups = groups,
             totalCount = filteredItems.size,
             isSearchExpanded = state.isSearchExpanded,
@@ -128,12 +130,33 @@ class HistoryViewModel @Inject constructor(
         initialValue = HistoryUiState(),
     )
 
+    fun onTogglePrivacyMode() {
+        userPreferencesRepository.setPrivacyModeEnabled(!uiState.value.privacyModeEnabled)
+    }
+
     fun onAccountFilterSelected(accountFilter: MovementAccountFilter) {
         filterState.update { it.copy(criteria = it.criteria.copy(accountFilter = accountFilter)) }
     }
 
     fun onTypeFilterSelected(typeFilter: MovementTypeFilter) {
-        filterState.update { it.copy(criteria = it.criteria.copy(typeFilter = typeFilter)) }
+        val currentCategories = uiState.value.categories
+        filterState.update { state ->
+            val currentCategoryId = state.criteria.categoryId
+            val shouldClearCategory = currentCategoryId != null && when (typeFilter) {
+                MovementTypeFilter.TRANSFERS, MovementTypeFilter.REIMBURSEMENTS -> true
+                MovementTypeFilter.INCOMES ->
+                    currentCategories.firstOrNull { it.id == currentCategoryId }?.type == CategoryType.EXPENSE
+                MovementTypeFilter.EXPENSES, MovementTypeFilter.ADVANCES ->
+                    currentCategories.firstOrNull { it.id == currentCategoryId }?.type == CategoryType.INCOME
+                MovementTypeFilter.ALL, MovementTypeFilter.ANALYSIS_BALANCE -> false
+            }
+            state.copy(
+                criteria = state.criteria.copy(
+                    typeFilter = typeFilter,
+                    categoryId = if (shouldClearCategory) null else currentCategoryId,
+                ),
+            )
+        }
     }
 
     fun onCategorySelected(categoryId: String?) {
@@ -219,6 +242,7 @@ class HistoryViewModel @Inject constructor(
 
     fun onNextPeriod() {
         filterState.update { state ->
+            if (!canAdvancePeriod(state.criteria.periodFilter)) return@update state
             val updated = when (val current = state.criteria.periodFilter) {
                 is MovementPeriodFilter.Month -> MovementPeriodFilter.Month(current.yearMonth.plusMonths(1))
                 is MovementPeriodFilter.Year -> MovementPeriodFilter.Year(current.year + 1)
@@ -227,6 +251,12 @@ class HistoryViewModel @Inject constructor(
             }
             state.copy(criteria = state.criteria.copy(periodFilter = updated))
         }
+    }
+
+    private fun canAdvancePeriod(periodFilter: MovementPeriodFilter): Boolean = when (periodFilter) {
+        is MovementPeriodFilter.Month -> periodFilter.yearMonth.isBefore(YearMonth.now())
+        is MovementPeriodFilter.Year -> periodFilter.year < LocalDate.now().year
+        is MovementPeriodFilter.Last12Months, is MovementPeriodFilter.Custom -> false
     }
 
     fun onResetFilters() {
@@ -361,6 +391,7 @@ data class HistoryUiState(
     val selectedCategoryName: String? = null,
     val criteria: MovementFilterCriteria = MovementFilterCriteria(),
     val periodLabel: String = "",
+    val canGoNextPeriod: Boolean = false,
     val dayGroups: List<MovementDayGroup> = emptyList(),
     val totalCount: Int = 0,
     val isSearchExpanded: Boolean = false,

@@ -21,7 +21,9 @@ import com.familyexpenses.app.data.repository.UserPreferencesRepository
 import com.familyexpenses.app.domain.usecase.FilterMovementsUseCase
 import com.familyexpenses.app.domain.usecase.GetHistoryUseCase
 import com.familyexpenses.app.domain.usecase.MovementAccountFilter
+import com.familyexpenses.app.domain.usecase.MovementPeriodFilter
 import com.familyexpenses.app.domain.usecase.MovementTypeFilter
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +38,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -78,6 +82,7 @@ class HistoryViewModelTest {
     private val categoriesFlow = MutableStateFlow(listOf(foodCategory))
     private val transactionsFlow = MutableStateFlow<List<TransactionEntity>>(emptyList())
     private val transfersFlow = MutableStateFlow<List<TransferEntity>>(emptyList())
+    private val privacyFlow = MutableStateFlow(false)
 
     private val fakeAccountDao = object : AccountDao {
         override suspend fun upsert(account: AccountEntity) {}
@@ -123,6 +128,7 @@ class HistoryViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        privacyFlow.value = false
         val now = System.currentTimeMillis()
         transactionsFlow.value = listOf(
             TransactionEntity(
@@ -159,12 +165,10 @@ class HistoryViewModelTest {
         )
 
         val fakePreferences = object : UserPreferencesRepository {
-            var privacyMode = false
-            var notifications = true
-            override fun observePrivacyModeEnabled(): Flow<Boolean> = MutableStateFlow(privacyMode)
-            override fun setPrivacyModeEnabled(enabled: Boolean) { privacyMode = enabled }
-            override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(notifications)
-            override fun setNotificationsEnabled(enabled: Boolean) { notifications = enabled }
+            override fun observePrivacyModeEnabled(): Flow<Boolean> = privacyFlow
+            override fun setPrivacyModeEnabled(enabled: Boolean) { privacyFlow.value = enabled }
+            override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(true)
+            override fun setNotificationsEnabled(enabled: Boolean) {}
             override fun getLastNotifiedPendingFingerprint(): String = ""
             override fun setLastNotifiedPendingFingerprint(fingerprint: String) {}
             override fun getLastExpensePayingAccountId(): String? = null
@@ -298,5 +302,68 @@ class HistoryViewModelTest {
             ),
             state.criteria.periodFilter,
         )
+    }
+
+    @Test
+    fun `toggling privacy mode updates uiState reactively`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.privacyModeEnabled)
+
+        viewModel.onTogglePrivacyMode()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.privacyModeEnabled)
+
+        viewModel.onTogglePrivacyMode()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.privacyModeEnabled)
+    }
+
+    @Test
+    fun `blocks advancing into future periods and enables next after stepping back`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+
+        val currentMonth = YearMonth.now()
+        assertEquals(MovementPeriodFilter.Month(currentMonth), viewModel.uiState.value.criteria.periodFilter)
+        assertFalse(viewModel.uiState.value.canGoNextPeriod)
+
+        viewModel.onNextPeriod()
+        advanceUntilIdle()
+        assertEquals(MovementPeriodFilter.Month(currentMonth), viewModel.uiState.value.criteria.periodFilter)
+
+        viewModel.onPreviousPeriod()
+        advanceUntilIdle()
+        assertEquals(MovementPeriodFilter.Month(currentMonth.minusMonths(1)), viewModel.uiState.value.criteria.periodFilter)
+        assertTrue(viewModel.uiState.value.canGoNextPeriod)
+
+        viewModel.onNextPeriod()
+        advanceUntilIdle()
+        assertEquals(MovementPeriodFilter.Month(currentMonth), viewModel.uiState.value.criteria.periodFilter)
+        assertFalse(viewModel.uiState.value.canGoNextPeriod)
+    }
+
+    @Test
+    fun `switching to incompatible type clears selected expense category`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+
+        viewModel.onCategorySelected("cat-food")
+        advanceUntilIdle()
+        assertEquals("cat-food", viewModel.uiState.value.criteria.categoryId)
+
+        viewModel.onTypeFilterSelected(MovementTypeFilter.TRANSFERS)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.criteria.categoryId)
+
+        viewModel.onTypeFilterSelected(MovementTypeFilter.EXPENSES)
+        viewModel.onCategorySelected("cat-food")
+        advanceUntilIdle()
+        assertEquals("cat-food", viewModel.uiState.value.criteria.categoryId)
+
+        viewModel.onTypeFilterSelected(MovementTypeFilter.INCOMES)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.criteria.categoryId)
     }
 }

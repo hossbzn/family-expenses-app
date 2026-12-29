@@ -211,4 +211,62 @@ class FilterMovementsUseCaseTest {
         assertTrue(allBalance.any { it.id == "exp-adv" })
         assertTrue(allBalance.any { it.id == "inc-fam" })
     }
+
+    @Test
+    fun `search query matches amounts in comma, dot, currency, and thousands formats`() {
+        val period = MovementPeriodFilter.Year(2026)
+        val extraItems = allItems + listOf(
+            advanceExpense.copy(id = "exp-1250", amountMinor = 1250L, note = "Café"),
+            advanceExpense.copy(id = "exp-1205", amountMinor = 1205L, note = "Pan"),
+        )
+
+        val byPlainEuros = useCase(
+            items = extraItems,
+            criteria = MovementFilterCriteria(searchQuery = "80", periodFilter = period),
+            zoneId = zoneId,
+        )
+        assertEquals(listOf("exp-adv"), byPlainEuros.map { it.id })
+
+        val byCommaFull = useCase(
+            items = extraItems,
+            criteria = MovementFilterCriteria(searchQuery = "80,00", periodFilter = period),
+            zoneId = zoneId,
+        )
+        assertEquals(listOf("exp-adv"), byCommaFull.map { it.id })
+
+        val byCurrency = useCase(
+            items = extraItems,
+            criteria = MovementFilterCriteria(searchQuery = "80 €", periodFilter = period),
+            zoneId = zoneId,
+        )
+        assertEquals(listOf("exp-adv"), byCurrency.map { it.id })
+
+        val byDotDecimal = useCase(
+            items = extraItems,
+            criteria = MovementFilterCriteria(searchQuery = "15.00", periodFilter = period),
+            zoneId = zoneId,
+        )
+        assertEquals(listOf("exp-pers"), byDotDecimal.map { it.id })
+
+        val byThousands = useCase(
+            items = extraItems,
+            criteria = MovementFilterCriteria(searchQuery = "1.000", periodFilter = period),
+            zoneId = zoneId,
+        )
+        assertEquals(listOf("inc-fam"), byThousands.map { it.id })
+
+        val byCompactComma = useCase(
+            items = extraItems,
+            criteria = MovementFilterCriteria(searchQuery = "12,5", periodFilter = period),
+            zoneId = zoneId,
+        )
+        assertEquals(listOf("exp-1250"), byCompactComma.map { it.id })
+
+        val byDotDecimalCents = useCase(
+            items = extraItems,
+            criteria = MovementFilterCriteria(searchQuery = "12.50", periodFilter = period),
+            zoneId = zoneId,
+        )
+        assertEquals(listOf("exp-1250"), byDotDecimalCents.map { it.id })
+    }
 }

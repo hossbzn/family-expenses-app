@@ -342,4 +342,216 @@ class ComputeAnalysisUseCaseTest {
         val personalBalance = useCase.compute(emptyList(), categories, MovementAccountFilter.Account("account-personal"), period, AnalysisSeriesType.BALANCE, today, zoneId, transfers)
         assertEquals(-50000L, personalBalance.totalMinor)
     }
+
+    @Test
+    fun `computes previous period comparisons for Month, Year, Custom and handles empty or zero base`() {
+        val today = LocalDate.of(2026, 6, 15)
+        val txs = listOf(
+            // Mayo 2026: 100€ gastos
+            TransactionEntity(
+                id = "tx-may-exp",
+                type = TransactionType.EXPENSE,
+                amountMinor = 10000L,
+                payingAccountId = "account-family",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-food",
+                occurredAt = epochOn(LocalDate.of(2026, 5, 10)),
+                source = TransactionSource.MANUAL,
+                createdAt = 0L,
+            ),
+            // Junio 2026: 80€ gastos (bajada del -20%)
+            TransactionEntity(
+                id = "tx-jun-exp",
+                type = TransactionType.EXPENSE,
+                amountMinor = 8000L,
+                payingAccountId = "account-family",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-food",
+                occurredAt = epochOn(LocalDate.of(2026, 6, 10)),
+                source = TransactionSource.MANUAL,
+                createdAt = 0L,
+            ),
+            // Año 2025: 500€ gastos (para comparar con año 2026 = 180€)
+            TransactionEntity(
+                id = "tx-2025-exp",
+                type = TransactionType.EXPENSE,
+                amountMinor = 50000L,
+                payingAccountId = "account-family",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-food",
+                occurredAt = epochOn(LocalDate.of(2025, 3, 20)),
+                source = TransactionSource.MANUAL,
+                createdAt = 0L,
+            ),
+        )
+
+        val juneResult = useCase.compute(
+            transactions = txs,
+            categories = categories,
+            accountFilter = MovementAccountFilter.Account("account-family"),
+            periodFilter = MovementPeriodFilter.Month(YearMonth.of(2026, 6)),
+            seriesType = AnalysisSeriesType.EXPENSES,
+            today = today,
+            zoneId = zoneId,
+        )
+        assertEquals(10000L, juneResult.previousTotalMinor)
+        assertEquals(-2000L, juneResult.deltaMinor)
+        assertEquals(-20f, juneResult.deltaPercentage!!, 0.01f)
+        assertEquals(10000L, juneResult.categorySlices.single().previousAmountMinor)
+
+        // Año 2026 vs 2025
+        val yearResult = useCase.compute(
+            transactions = txs,
+            categories = categories,
+            accountFilter = MovementAccountFilter.Account("account-family"),
+            periodFilter = MovementPeriodFilter.Year(2026),
+            seriesType = AnalysisSeriesType.EXPENSES,
+            today = today,
+            zoneId = zoneId,
+        )
+        assertEquals(18000L, yearResult.totalMinor)
+        assertEquals(50000L, yearResult.previousTotalMinor)
+        assertEquals(-32000L, yearResult.deltaMinor)
+        assertEquals(-64f, yearResult.deltaPercentage!!, 0.01f)
+
+        // Periodo sin movimientos previos (Marzo 2026 vs Febrero 2026 vacío)
+        val marchResult = useCase.compute(
+            transactions = txs,
+            categories = categories,
+            accountFilter = MovementAccountFilter.Account("account-family"),
+            periodFilter = MovementPeriodFilter.Month(YearMonth.of(2026, 3)),
+            seriesType = AnalysisSeriesType.EXPENSES,
+            today = today,
+            zoneId = zoneId,
+        )
+        assertNull(marchResult.previousTotalMinor)
+        assertNull(marchResult.deltaMinor)
+        assertNull(marchResult.deltaPercentage)
+
+        // Custom de 10 días (6..15 jun) vs 10 días previos (27 may..5 jun, vacío)
+        val customEmptyPrev = useCase.compute(
+            transactions = txs,
+            categories = categories,
+            accountFilter = MovementAccountFilter.Account("account-family"),
+            periodFilter = MovementPeriodFilter.Custom(LocalDate.of(2026, 6, 6), LocalDate.of(2026, 6, 15)),
+            seriesType = AnalysisSeriesType.EXPENSES,
+            today = today,
+            zoneId = zoneId,
+        )
+        assertEquals(8000L, customEmptyPrev.totalMinor)
+        assertNull(customEmptyPrev.previousTotalMinor)
+
+        // Custom de 35 días (10 may..13 jun) incluye solo 10 jun? no, ambos -> test Custom exact span
+        val customPrevHit = useCase.compute(
+            transactions = txs,
+            categories = categories,
+            accountFilter = MovementAccountFilter.Account("account-family"),
+            periodFilter = MovementPeriodFilter.Custom(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30)),
+            seriesType = AnalysisSeriesType.EXPENSES,
+            today = today,
+            zoneId = zoneId,
+        )
+        assertEquals(8000L, customPrevHit.totalMinor)
+        assertEquals(10000L, customPrevHit.previousTotalMinor)
+        assertEquals(-2000L, customPrevHit.deltaMinor)
+    }
+
+    @Test
+    fun `balance series handles zero previous base, savings rate, and split directional slices with transfers`() {
+        val today = LocalDate.of(2026, 6, 15)
+        val txs = listOf(
+            // Mayo: saldo neto 0 (ingreso 100€ - gasto 100€)
+            TransactionEntity(
+                id = "tx-may-inc",
+                type = TransactionType.INCOME,
+                amountMinor = 10000L,
+                payingAccountId = "account-family",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-salary",
+                occurredAt = epochOn(LocalDate.of(2026, 5, 1)),
+                source = TransactionSource.MANUAL,
+                createdAt = 0L,
+            ),
+            TransactionEntity(
+                id = "tx-may-exp",
+                type = TransactionType.EXPENSE,
+                amountMinor = 10000L,
+                payingAccountId = "account-family",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-food",
+                occurredAt = epochOn(LocalDate.of(2026, 5, 2)),
+                source = TransactionSource.MANUAL,
+                createdAt = 0L,
+            ),
+            // Junio: ingreso 150€, gasto 100€
+            TransactionEntity(
+                id = "tx-jun-inc",
+                type = TransactionType.INCOME,
+                amountMinor = 15000L,
+                payingAccountId = "account-family",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-salary",
+                occurredAt = epochOn(LocalDate.of(2026, 6, 1)),
+                source = TransactionSource.MANUAL,
+                createdAt = 0L,
+            ),
+            TransactionEntity(
+                id = "tx-jun-exp",
+                type = TransactionType.EXPENSE,
+                amountMinor = 10000L,
+                payingAccountId = "account-family",
+                responsibleAccountId = "account-family",
+                categoryId = "cat-food",
+                occurredAt = epochOn(LocalDate.of(2026, 6, 3)),
+                source = TransactionSource.MANUAL,
+                createdAt = 0L,
+            ),
+        )
+        val transfers = listOf(
+            // Personal -> Familia 50€ (ingreso en Familia)
+            TransferEntity(
+                id = "tr-in",
+                type = TransferType.NORMAL,
+                sourceAccountId = "account-personal",
+                destinationAccountId = "account-family",
+                amountMinor = 5000L,
+                occurredAt = epochOn(LocalDate.of(2026, 6, 4)),
+                createdAt = 0L,
+            ),
+        )
+
+        val result = useCase.compute(
+            transactions = txs,
+            categories = categories,
+            accountFilter = MovementAccountFilter.Account("account-family"),
+            periodFilter = MovementPeriodFilter.Month(YearMonth.of(2026, 6)),
+            seriesType = AnalysisSeriesType.BALANCE,
+            today = today,
+            zoneId = zoneId,
+            transfers = transfers,
+        )
+
+        // Totales con transferencia entrante: Ingresos 200€, Gastos 100€, Neto +100€
+        assertEquals(20000L, result.totalIncomesMinor)
+        assertEquals(10000L, result.totalExpensesMinor)
+        assertEquals(10000L, result.totalMinor)
+        assertEquals(50f, result.savingsRatePercent!!, 0.01f)
+
+        // Periodo previo existió con saldo 0 -> deltaMinor = +100€, deltaPercentage = null
+        assertEquals(0L, result.previousTotalMinor)
+        assertEquals(10000L, result.deltaMinor)
+        assertNull(result.deltaPercentage)
+
+        // Listas separadas coherentes al 100% cada una
+        assertEquals(2, result.incomeCategorySlices.size)
+        assertTrue(result.incomeCategorySlices.all { it.isIncome })
+        assertEquals(75f, result.incomeCategorySlices[0].percentage, 0.01f)
+        assertEquals(25f, result.incomeCategorySlices[1].percentage, 0.01f)
+        assertEquals("Transferencias", result.incomeCategorySlices[1].categoryName)
+
+        assertEquals(1, result.expenseCategorySlices.size)
+        assertFalse(result.expenseCategorySlices.single().isIncome)
+        assertEquals(100f, result.expenseCategorySlices.single().percentage, 0.01f)
+        assertEquals(10000L, result.expenseCategorySlices.single().previousAmountMinor)
+    }
 }

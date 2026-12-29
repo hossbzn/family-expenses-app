@@ -70,27 +70,66 @@ class DetectedPaymentsViewModel @Inject constructor(
         userPreferencesRepository.observePaymentDetectionEnabled(),
         localState,
     ) { base, privacyEnabled, detectionEnabled, local ->
+        // Lectura reactiva ligada a local.preferencesVersion
+        val prefsSnapshotVersion = local.preferencesVersion
         val accountsById = base.accounts.associateBy { it.id }
         val categoriesById = base.categories.associateBy { it.id }
         val fallbackAccountId = base.accounts
             .firstOrNull { it.id == DatabaseSeeder.PERSONAL_ACCOUNT_ID }?.id
             ?: base.accounts.firstOrNull()?.id.orEmpty()
-        val lastUsedCategoryId = userPreferencesRepository.getLastExpenseCategoryId()
+        val lastDetectedPayingId = userPreferencesRepository.getLastDetectedPayingAccountId()
+            ?.takeIf { it in accountsById }
+        val lastDetectedResponsibleId = userPreferencesRepository.getLastDetectedResponsibleAccountId()
+            ?.takeIf { it in accountsById }
+        val lastDetectedCategoryId = userPreferencesRepository.getLastDetectedCategoryId()
             ?.takeIf { it in categoriesById }
-        val fallbackCategoryId = lastUsedCategoryId
+        val lastExpensePayingId = userPreferencesRepository.getLastExpensePayingAccountId()
+            ?.takeIf { it in accountsById }
+        val lastExpenseResponsibleId = userPreferencesRepository.getLastExpenseResponsibleAccountId()
+            ?.takeIf { it in accountsById }
+        val lastExpenseCategoryId = userPreferencesRepository.getLastExpenseCategoryId()
+            ?.takeIf { it in categoriesById }
+        val fallbackCategoryId = lastExpenseCategoryId
             ?: base.categories.firstOrNull()?.id.orEmpty()
+        val hasLastDetectedPrefs = lastDetectedPayingId != null ||
+            lastDetectedResponsibleId != null ||
+            lastDetectedCategoryId != null
 
         val items = base.pendingPayments.map { entity ->
             val source = PaymentNotificationSource.fromPackageName(entity.sourcePackage)
-            val configuredPayingId = source?.let {
+            val configuredSourcePayingId = source?.let {
                 userPreferencesRepository.getPaymentSourceDefaultAccountId(it.name)
             }?.takeIf { it in accountsById }
-            val payingAccountId = configuredPayingId ?: fallbackAccountId
-            val suggestedCategoryId = SuggestCategoryForMerchantUseCase.suggestCategoryId(
+            val merchantMatch = SuggestCategoryForMerchantUseCase.suggestForMerchant(
                 merchant = entity.merchant,
                 transactions = base.transactions,
                 activeExpenseCategories = base.categories,
-            ) ?: fallbackCategoryId
+                activeAccountIds = accountsById.keys,
+            )
+
+            val basePayingId = configuredSourcePayingId
+                ?: lastDetectedPayingId
+                ?: lastExpensePayingId
+                ?: fallbackAccountId
+            val baseResponsibleId = merchantMatch?.responsibleAccountId
+                ?: lastDetectedResponsibleId
+                ?: lastExpenseResponsibleId
+                ?: basePayingId
+            val baseCategoryId = merchantMatch?.categoryId
+                ?: lastDetectedCategoryId
+                ?: lastExpenseCategoryId
+                ?: fallbackCategoryId
+
+            val override = local.cardOverrides[entity.id]
+            val payingAccountId = override?.payingAccountId?.takeIf { it in accountsById } ?: basePayingId
+            val responsibleAccountId = override?.responsibleAccountId?.takeIf { it in accountsById } ?: baseResponsibleId
+            val suggestedCategoryId = override?.categoryId?.takeIf { it in categoriesById } ?: baseCategoryId
+
+            val suggestionOrigin = when {
+                merchantMatch != null -> DetectedSuggestionOrigin.MERCHANT_HISTORY
+                hasLastDetectedPrefs -> DetectedSuggestionOrigin.LAST_DETECTED
+                else -> DetectedSuggestionOrigin.DEFAULT
+            }
 
             DetectedPaymentItemUiModel(
                 id = entity.id,
@@ -100,7 +139,8 @@ class DetectedPaymentsViewModel @Inject constructor(
                 detectedAt = entity.detectedAt,
                 defaultPayingAccountId = payingAccountId,
                 defaultPayingAccountName = accountsById[payingAccountId]?.name ?: "Personal",
-                defaultResponsibleAccountId = payingAccountId,
+                defaultResponsibleAccountId = responsibleAccountId,
+                defaultResponsibleAccountName = accountsById[responsibleAccountId]?.name ?: "Personal",
                 suggestedCategoryId = suggestedCategoryId,
                 suggestedCategoryName = categoriesById[suggestedCategoryId]?.name ?: "Otros",
                 suggestedCategoryIcon = categoriesById[suggestedCategoryId]?.icon ?: "category",
@@ -109,7 +149,13 @@ class DetectedPaymentsViewModel @Inject constructor(
                     rawText = entity.rawText,
                     sourceAppName = entity.sourceAppName,
                 ),
+                suggestionOrigin = suggestionOrigin,
             )
+        }
+
+        // Mantener el valor leído explícitamente para claridad en revisiones
+        if (prefsSnapshotVersion < 0) {
+            return@combine DetectedPaymentsUiState()
         }
 
         DetectedPaymentsUiState(
@@ -127,6 +173,33 @@ class DetectedPaymentsViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DetectedPaymentsUiState(),
     )
+
+    fun onCardPayingAccountChanged(paymentId: String, accountId: String) {
+        localState.update { state ->
+            val current = state.cardOverrides[paymentId] ?: DetectedPaymentDraftOverride()
+            state.copy(
+                cardOverrides = state.cardOverrides + (paymentId to current.copy(payingAccountId = accountId)),
+            )
+        }
+    }
+
+    fun onCardResponsibleAccountChanged(paymentId: String, accountId: String) {
+        localState.update { state ->
+            val current = state.cardOverrides[paymentId] ?: DetectedPaymentDraftOverride()
+            state.copy(
+                cardOverrides = state.cardOverrides + (paymentId to current.copy(responsibleAccountId = accountId)),
+            )
+        }
+    }
+
+    fun onCardCategoryChanged(paymentId: String, categoryId: String) {
+        localState.update { state ->
+            val current = state.cardOverrides[paymentId] ?: DetectedPaymentDraftOverride()
+            state.copy(
+                cardOverrides = state.cardOverrides + (paymentId to current.copy(categoryId = categoryId)),
+            )
+        }
+    }
 
     fun confirmQuick(item: DetectedPaymentItemUiModel) {
         if (item.defaultPayingAccountId.isBlank() || item.suggestedCategoryId.isBlank()) {
@@ -147,9 +220,23 @@ class DetectedPaymentsViewModel @Inject constructor(
                     note = item.merchant,
                     occurredAt = item.detectedAt,
                 )
-            }.onSuccess {
-                localState.update { it.copy(isBusy = false) }
-                events.emit(DetectedPaymentsEvent.Message("Gasto registrado: ${item.merchant}"))
+            }.onSuccess { result ->
+                userPreferencesRepository.setLastDetectedPayingAccountId(item.defaultPayingAccountId)
+                userPreferencesRepository.setLastDetectedResponsibleAccountId(item.defaultResponsibleAccountId)
+                userPreferencesRepository.setLastDetectedCategoryId(item.suggestedCategoryId)
+                localState.update {
+                    it.copy(
+                        isBusy = false,
+                        cardOverrides = it.cardOverrides - item.id,
+                        preferencesVersion = it.preferencesVersion + 1,
+                    )
+                }
+                val message = if (result.isAdvance) {
+                    "Gasto registrado (adelanto): ${item.merchant}"
+                } else {
+                    "Gasto registrado: ${item.merchant}"
+                }
+                events.emit(DetectedPaymentsEvent.Message(message))
             }.onFailure { err ->
                 localState.update { it.copy(isBusy = false) }
                 events.emit(DetectedPaymentsEvent.Message(err.message ?: "No se pudo registrar el gasto."))
@@ -233,7 +320,17 @@ class DetectedPaymentsViewModel @Inject constructor(
                     occurredAt = review.occurredAt,
                 )
             }.onSuccess { result ->
-                localState.update { it.copy(isBusy = false, reviewSheet = null) }
+                userPreferencesRepository.setLastDetectedPayingAccountId(review.payingAccountId)
+                userPreferencesRepository.setLastDetectedResponsibleAccountId(review.responsibleAccountId)
+                userPreferencesRepository.setLastDetectedCategoryId(review.categoryId)
+                localState.update {
+                    it.copy(
+                        isBusy = false,
+                        reviewSheet = null,
+                        cardOverrides = it.cardOverrides - review.paymentId,
+                        preferencesVersion = it.preferencesVersion + 1,
+                    )
+                }
                 val message = if (result.isAdvance) {
                     "Gasto registrado (adelanto generado)"
                 } else {
@@ -254,12 +351,14 @@ class DetectedPaymentsViewModel @Inject constructor(
                 status = DetectedPaymentStatus.DISMISSED,
                 linkedTransactionId = null,
             )
+            localState.update { it.copy(cardOverrides = it.cardOverrides - paymentId) }
         }
     }
 
     fun dismissAll() {
         viewModelScope.launch {
             detectedPaymentDao.dismissAllPending()
+            localState.update { it.copy(cardOverrides = emptyMap()) }
             events.emit(DetectedPaymentsEvent.Message("Bandeja de pagos detectados vaciada."))
         }
     }
@@ -275,7 +374,12 @@ class DetectedPaymentsViewModel @Inject constructor(
 
     fun setSourceDefaultAccount(source: PaymentNotificationSource, accountId: String) {
         userPreferencesRepository.setPaymentSourceDefaultAccountId(source.name, accountId)
-        localState.update { it.copy(sourceSettings = buildSourceSettings()) }
+        localState.update {
+            it.copy(
+                sourceSettings = buildSourceSettings(),
+                preferencesVersion = it.preferencesVersion + 1,
+            )
+        }
     }
 
     fun runSampleDetection(source: PaymentNotificationSource) {
@@ -350,9 +454,23 @@ private data class BaseData(
     val transactions: List<com.familyexpenses.app.data.local.entity.TransactionEntity>,
 )
 
+enum class DetectedSuggestionOrigin {
+    MERCHANT_HISTORY,
+    LAST_DETECTED,
+    DEFAULT,
+}
+
+private data class DetectedPaymentDraftOverride(
+    val payingAccountId: String? = null,
+    val responsibleAccountId: String? = null,
+    val categoryId: String? = null,
+)
+
 private data class DetectedLocalState(
     val sourceSettings: List<PaymentSourceSettingUiModel> = emptyList(),
     val reviewSheet: ReviewDetectedPaymentState? = null,
+    val cardOverrides: Map<String, DetectedPaymentDraftOverride> = emptyMap(),
+    val preferencesVersion: Int = 0,
     val isBusy: Boolean = false,
 )
 
@@ -365,11 +483,18 @@ data class DetectedPaymentItemUiModel(
     val defaultPayingAccountId: String,
     val defaultPayingAccountName: String,
     val defaultResponsibleAccountId: String,
+    val defaultResponsibleAccountName: String = defaultPayingAccountName,
     val suggestedCategoryId: String,
     val suggestedCategoryName: String,
     val suggestedCategoryIcon: String,
     val rawPreview: String = "",
-)
+    val suggestionOrigin: DetectedSuggestionOrigin = DetectedSuggestionOrigin.DEFAULT,
+) {
+    val isAdvance: Boolean
+        get() = defaultPayingAccountId.isNotBlank() &&
+            defaultResponsibleAccountId.isNotBlank() &&
+            defaultPayingAccountId != defaultResponsibleAccountId
+}
 
 data class PaymentSourceSettingUiModel(
     val source: PaymentNotificationSource,

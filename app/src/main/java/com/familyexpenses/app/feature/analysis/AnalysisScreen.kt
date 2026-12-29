@@ -1,7 +1,6 @@
 package com.familyexpenses.app.feature.analysis
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,27 +18,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,10 +45,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -60,14 +52,16 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyexpenses.app.core.ui.CategoryAvatar
 import com.familyexpenses.app.core.ui.FintechCard
 import com.familyexpenses.app.core.ui.MoneyText
+import com.familyexpenses.app.core.ui.formatCurrencyText
 import com.familyexpenses.app.core.ui.resolveAppIcon
 import com.familyexpenses.app.data.local.entity.AccountEntity
 import com.familyexpenses.app.domain.usecase.AnalysisCategorySlice
@@ -84,29 +79,10 @@ import com.familyexpenses.app.domain.usecase.AnalysisEvolutionBucket
 import com.familyexpenses.app.domain.usecase.AnalysisSeriesType
 import com.familyexpenses.app.domain.usecase.MovementAccountFilter
 import com.familyexpenses.app.domain.usecase.MovementPeriodFilter
+import com.familyexpenses.app.domain.usecase.MovementTypeFilter
 import com.familyexpenses.app.ui.theme.FintechTheme
 import java.util.Locale
 import kotlin.math.abs
-
-private val LightDonutShades = listOf(
-    Color(0xFF1A3644),
-    Color(0xFF2D5569),
-    Color(0xFF47748B),
-    Color(0xFF6994AA),
-    Color(0xFF8FB4C7),
-    Color(0xFFB5D0DE),
-    Color(0xFFD5E5ED),
-)
-
-private val DarkDonutShades = listOf(
-    Color(0xFF56B4D3),
-    Color(0xFF74C6E0),
-    Color(0xFF93D6EB),
-    Color(0xFF3A8CA8),
-    Color(0xFF2C6B82),
-    Color(0xFF205063),
-    Color(0xFF173A49),
-)
 
 @Composable
 fun AnalysisRoute(
@@ -140,6 +116,13 @@ fun AnalysisRoute(
                 onDrillDownToHistory(viewModel.buildBucketDrillDown(bucket))
             }
         },
+        onTogglePrivacyMode = viewModel::onTogglePrivacyMode,
+        onSelectCategorySlice = viewModel::onSelectCategorySlice,
+        onSelectBucket = viewModel::onSelectBucket,
+        onBalanceCategoryClick = { categoryId, isIncome ->
+            val typeOverride = if (isIncome) MovementTypeFilter.INCOMES else MovementTypeFilter.EXPENSES
+            onDrillDownToHistory(viewModel.buildCategoryDrillDown(categoryId, typeOverride))
+        },
     )
 }
 
@@ -162,8 +145,22 @@ fun AnalysisScreen(
     onNextPeriod: () -> Unit,
     onCategoryClick: (String) -> Unit,
     onBucketClick: (AnalysisEvolutionBucket) -> Unit,
+    onTogglePrivacyMode: () -> Unit = {},
+    onSelectCategorySlice: (String?) -> Unit = {},
+    onSelectBucket: (AnalysisEvolutionBucket?) -> Unit = {},
+    onBalanceCategoryClick: (String, Boolean) -> Unit = { id, _ -> onCategoryClick(id) },
 ) {
     val colors = FintechTheme.colors
+    val haptics = LocalHapticFeedback.current
+
+    val selectedAccountLabel = when (val filter = uiState.accountFilter) {
+        MovementAccountFilter.All -> "Todas"
+        is MovementAccountFilter.Account -> uiState.accounts
+            .firstOrNull { it.id == filter.accountId }
+            ?.name
+            ?: "Cuenta"
+    }
+
     Scaffold(
         containerColor = colors.background,
         topBar = {
@@ -174,6 +171,34 @@ fun AnalysisScreen(
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.textPrimary,
                     )
+                },
+                actions = {
+                    AccountFilterDropdown(
+                        accounts = uiState.accounts,
+                        selectedLabel = selectedAccountLabel,
+                        selectedFilter = uiState.accountFilter,
+                        onFilterSelected = onAccountFilterSelected,
+                    )
+                    IconButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTogglePrivacyMode()
+                        },
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.privacyModeEnabled) {
+                                Icons.Default.VisibilityOff
+                            } else {
+                                Icons.Default.Visibility
+                            },
+                            contentDescription = if (uiState.privacyModeEnabled) {
+                                "Mostrar importes"
+                            } else {
+                                "Ocultar importes"
+                            },
+                            tint = colors.primary,
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = colors.background,
@@ -227,79 +252,284 @@ fun AnalysisScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            // Filtros compartidos: Cuenta
-            AnalysisAccountFilter(
-                accounts = uiState.accounts,
-                selectedFilter = uiState.accountFilter,
-                onFilterSelected = onAccountFilterSelected,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-
-            // Selector exclusivo de serie única: Gastos OR Ingresos
-            SeriesTypeSelector(
-                selectedSeries = uiState.seriesType,
-                onSeriesSelected = onSeriesTypeSelected,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-
-            // Periodo compartido
-            AnalysisPeriodSection(
+            // Barra única compacta de periodo + selector de granularidad
+            CompactPeriodBar(
                 periodFilter = uiState.periodFilter,
                 periodLabel = uiState.periodLabel,
+                canGoNext = uiState.canGoNextPeriod,
+                onPrevious = onPreviousPeriod,
+                onNext = onNextPeriod,
                 onSelectMonth = onSelectMonthPeriod,
                 onSelectLast12Months = onSelectLast12MonthsPeriod,
                 onSelectYear = onSelectYearPeriod,
                 onOpenCustom = onOpenCustomPeriod,
-                onPrevious = onPreviousPeriod,
-                onNext = onNextPeriod,
             )
 
-            // Pestañas: Categorías (predeterminada) / Evolución
-            val selectedTabIndex = if (uiState.selectedTab == AnalysisTab.CATEGORIES) 0 else 1
-            TabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = colors.surface,
-                contentColor = colors.primary,
-                indicator = { tabPositions ->
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        color = colors.primary,
-                    )
-                },
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("analysis_list"),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Tab(
-                    selected = uiState.selectedTab == AnalysisTab.CATEGORIES,
-                    onClick = { onTabSelected(AnalysisTab.CATEGORIES) },
-                    text = {
-                        Text(
-                            text = "Categorías",
-                            fontWeight = if (uiState.selectedTab == AnalysisTab.CATEGORIES) FontWeight.Bold else FontWeight.Medium,
-                            color = if (uiState.selectedTab == AnalysisTab.CATEGORIES) colors.primary else colors.textSecondary,
-                        )
-                    },
-                )
-                Tab(
-                    selected = uiState.selectedTab == AnalysisTab.EVOLUTION,
-                    onClick = { onTabSelected(AnalysisTab.EVOLUTION) },
-                    text = {
-                        Text(
-                            text = "Evolución",
-                            fontWeight = if (uiState.selectedTab == AnalysisTab.EVOLUTION) FontWeight.Bold else FontWeight.Medium,
-                            color = if (uiState.selectedTab == AnalysisTab.EVOLUTION) colors.primary else colors.textSecondary,
-                        )
-                    },
-                )
-            }
+                // 1. Hero KPI Card con selector de serie integrado
+                item(key = "hero_kpi") {
+                    HeroKpiCard(
+                        uiState = uiState,
+                        accountLabel = selectedAccountLabel,
+                        onSeriesTypeSelected = onSeriesTypeSelected,
+                    )
+                }
 
-            when (uiState.selectedTab) {
-                AnalysisTab.CATEGORIES -> CategoriesAnalysisContent(
-                    uiState = uiState,
-                    onCategoryClick = onCategoryClick,
-                )
-                AnalysisTab.EVOLUTION -> EvolutionAnalysisContent(
-                    uiState = uiState,
-                    onBucketClick = onBucketClick,
-                )
+                // 2. Selector pill de pestañas (Categorías / Evolución)
+                item(key = "tab_switcher") {
+                    AnalysisTabSwitcher(
+                        selectedTab = uiState.selectedTab,
+                        onTabSelected = onTabSelected,
+                    )
+                }
+
+                when (uiState.selectedTab) {
+                    AnalysisTab.CATEGORIES -> {
+                        if (uiState.seriesType == AnalysisSeriesType.BALANCE) {
+                            val hasBalanceData = uiState.expenseCategorySlices.isNotEmpty() ||
+                                uiState.incomeCategorySlices.isNotEmpty() ||
+                                uiState.totalIncomesMinor > 0L ||
+                                uiState.totalExpensesMinor > 0L
+
+                            if (!hasBalanceData) {
+                                item(key = "empty_balance") {
+                                    AnalysisEmptyStateCard(text = "No hay movimientos en este periodo.")
+                                }
+                            } else {
+                                item(key = "balance_flow") {
+                                    BalanceFlowCard(
+                                        totalIncomesMinor = uiState.totalIncomesMinor,
+                                        totalExpensesMinor = uiState.totalExpensesMinor,
+                                        netMinor = uiState.totalMinor,
+                                        savingsRatePercent = uiState.savingsRatePercent,
+                                        privacyModeEnabled = uiState.privacyModeEnabled,
+                                    )
+                                }
+
+                                if (uiState.expenseCategorySlices.isNotEmpty()) {
+                                    item(key = "balance_expenses_group") {
+                                        GroupedCategorySectionCard(
+                                            title = "Desglose de gastos",
+                                            slices = uiState.expenseCategorySlices,
+                                            privacyModeEnabled = uiState.privacyModeEnabled,
+                                            accentColor = colors.expenseRed,
+                                            showMinusSign = true,
+                                            showPlusSign = false,
+                                            usePaletteColors = false,
+                                            onSliceClick = { id -> onBalanceCategoryClick(id, false) },
+                                        )
+                                    }
+                                }
+
+                                if (uiState.incomeCategorySlices.isNotEmpty()) {
+                                    item(key = "balance_incomes_group") {
+                                        GroupedCategorySectionCard(
+                                            title = "Desglose de ingresos",
+                                            slices = uiState.incomeCategorySlices,
+                                            privacyModeEnabled = uiState.privacyModeEnabled,
+                                            accentColor = colors.incomeGreen,
+                                            showMinusSign = false,
+                                            showPlusSign = true,
+                                            usePaletteColors = false,
+                                            onSliceClick = { id -> onBalanceCategoryClick(id, true) },
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            if (uiState.categorySlices.isEmpty()) {
+                                item(key = "empty_categories") {
+                                    AnalysisEmptyStateCard(
+                                        text = when (uiState.seriesType) {
+                                            AnalysisSeriesType.INCOMES -> "No hay ingresos en este periodo."
+                                            else -> "No hay gastos en este periodo."
+                                        },
+                                    )
+                                }
+                            } else {
+                                item(key = "donut_card") {
+                                    val seriesLabel = if (uiState.seriesType == AnalysisSeriesType.INCOMES) {
+                                        "Total ingresos"
+                                    } else {
+                                        "Total gastos"
+                                    }
+                                    val selectedSlice = uiState.selectedCategoryId?.let { id ->
+                                        uiState.categorySlices.firstOrNull { it.categoryId == id }
+                                    }
+                                    FintechCard(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        cornerRadius = 20.dp,
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 10.dp, horizontal = 14.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            InteractiveDonutChart(
+                                                slices = uiState.categorySlices,
+                                                totalMinor = uiState.totalMinor,
+                                                transactionCount = uiState.transactionCount,
+                                                seriesLabel = seriesLabel,
+                                                selectedSliceId = uiState.selectedCategoryId,
+                                                privacyModeEnabled = uiState.privacyModeEnabled,
+                                                onSliceSelected = onSelectCategorySlice,
+                                            )
+                                            if (uiState.selectedCategoryId == OTHER_SLICE_ID) {
+                                                TextButton(onClick = { onSelectCategorySlice(null) }) {
+                                                    Text("Quitar selección")
+                                                }
+                                            } else if (selectedSlice != null) {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Surface(
+                                                        onClick = { onCategoryClick(selectedSlice.categoryId) },
+                                                        shape = CircleShape,
+                                                        color = colors.primary,
+                                                        modifier = Modifier.heightIn(min = 48.dp),
+                                                    ) {
+                                                        Box(
+                                                            contentAlignment = Alignment.Center,
+                                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                                        ) {
+                                                            Text(
+                                                                text = "Ver ${selectedSlice.categoryName}",
+                                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                                    fontWeight = FontWeight.SemiBold,
+                                                                ),
+                                                                color = colors.onPrimary,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                        }
+                                                    }
+                                                    TextButton(
+                                                        onClick = { onSelectCategorySlice(null) },
+                                                        modifier = Modifier.heightIn(min = 48.dp),
+                                                    ) {
+                                                        Text("Quitar")
+                                                    }
+                                                }
+                                            } else {
+                                                Text(
+                                                    text = "Toca un sector o categoría para ver detalle",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.textSecondary,
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                item(key = "categories_ranking_group") {
+                                    GroupedCategorySectionCard(
+                                        title = if (uiState.seriesType == AnalysisSeriesType.INCOMES) {
+                                            "Categorías de ingreso"
+                                        } else {
+                                            "Categorías de gasto"
+                                        },
+                                        slices = uiState.categorySlices,
+                                        privacyModeEnabled = uiState.privacyModeEnabled,
+                                        accentColor = if (uiState.seriesType == AnalysisSeriesType.INCOMES) {
+                                            colors.incomeGreen
+                                        } else {
+                                            colors.expenseRed
+                                        },
+                                        showMinusSign = false,
+                                        showPlusSign = false,
+                                        usePaletteColors = true,
+                                        selectedCategoryId = uiState.selectedCategoryId,
+                                        onSliceClick = onCategoryClick,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    AnalysisTab.EVOLUTION -> {
+                        item(key = "evolution_kpis") {
+                            val peakBucket = remember(uiState.evolutionBuckets) {
+                                uiState.evolutionBuckets
+                                    .filter { !it.isFuture && (it.amountMinor ?: 0L) != 0L }
+                                    .maxByOrNull { abs(it.amountMinor ?: 0L) }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                EvolutionMiniKpiCard(
+                                    title = uiState.averageLabel,
+                                    amountMinor = uiState.averagePerBucketMinor,
+                                    privacyModeEnabled = uiState.privacyModeEnabled,
+                                    showPlusSign = uiState.seriesType == AnalysisSeriesType.BALANCE &&
+                                        uiState.averagePerBucketMinor > 0L,
+                                    amountColor = semanticAmountColor(
+                                        seriesType = uiState.seriesType,
+                                        amountMinor = uiState.averagePerBucketMinor,
+                                        privacyModeEnabled = uiState.privacyModeEnabled,
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                EvolutionPeakKpiCard(
+                                    peakBucket = peakBucket,
+                                    seriesType = uiState.seriesType,
+                                    privacyModeEnabled = uiState.privacyModeEnabled,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+
+                        item(key = "evolution_chart") {
+                            FintechCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = 20.dp,
+                            ) {
+                                EvolutionBarChart(
+                                    buckets = uiState.evolutionBuckets,
+                                    seriesType = uiState.seriesType,
+                                    averagePerBucketMinor = uiState.averagePerBucketMinor,
+                                    selectedBucketStartDate = uiState.selectedBucketStartDate,
+                                    privacyModeEnabled = uiState.privacyModeEnabled,
+                                    onSelectBucket = onSelectBucket,
+                                    onInspectDrillDown = onBucketClick,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                )
+                            }
+                        }
+
+                        val breakdownBuckets = if (uiState.evolutionBuckets.size > 12) {
+                            uiState.evolutionBuckets
+                                .filter { !it.isFuture && it.transactionCount > 0 }
+                                .reversed()
+                        } else {
+                            uiState.evolutionBuckets
+                                .filter { !it.isFuture }
+                                .reversed()
+                        }
+
+                        if (breakdownBuckets.isNotEmpty()) {
+                            item(key = "evolution_breakdown_group") {
+                                GroupedBreakdownCard(
+                                    title = "Desglose por periodo",
+                                    buckets = breakdownBuckets,
+                                    seriesType = uiState.seriesType,
+                                    privacyModeEnabled = uiState.privacyModeEnabled,
+                                    onBucketClick = onBucketClick,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -339,121 +569,372 @@ fun AnalysisScreen(
 }
 
 @Composable
-private fun AnalysisAccountFilter(
+private fun AccountFilterDropdown(
     accounts: List<AccountEntity>,
+    selectedLabel: String,
     selectedFilter: MovementAccountFilter,
     onFilterSelected: (MovementAccountFilter) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        AnalysisSegmentChip(
-            label = "Todas",
-            isSelected = selectedFilter is MovementAccountFilter.All,
-            modifier = Modifier.weight(1f),
-            onClick = { onFilterSelected(MovementAccountFilter.All) },
-        )
-        accounts.forEach { account ->
-            val isSelected = selectedFilter is MovementAccountFilter.Account &&
-                selectedFilter.accountId == account.id
-            AnalysisSegmentChip(
-                label = account.name,
-                isSelected = isSelected,
-                modifier = Modifier.weight(1f),
-                onClick = { onFilterSelected(MovementAccountFilter.Account(account.id)) },
+    val colors = FintechTheme.colors
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        Surface(
+            onClick = { expanded = true },
+            shape = CircleShape,
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline),
+            modifier = Modifier
+                .padding(end = 4.dp)
+                .heightIn(min = 48.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = selectedLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = "Cambiar cuenta",
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = colors.surface,
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = "Todas las cuentas",
+                        fontWeight = if (selectedFilter is MovementAccountFilter.All) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selectedFilter is MovementAccountFilter.All) colors.primary else colors.textPrimary,
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onFilterSelected(MovementAccountFilter.All)
+                },
             )
+            accounts.forEach { account ->
+                val isSelected = selectedFilter is MovementAccountFilter.Account &&
+                    selectedFilter.accountId == account.id
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = account.name,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) colors.primary else colors.textPrimary,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onFilterSelected(MovementAccountFilter.Account(account.id))
+                    },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SeriesTypeSelector(
-    selectedSeries: AnalysisSeriesType,
-    onSeriesSelected: (AnalysisSeriesType) -> Unit,
-    modifier: Modifier = Modifier,
+private fun CompactPeriodBar(
+    periodFilter: MovementPeriodFilter,
+    periodLabel: String,
+    canGoNext: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onSelectMonth: () -> Unit,
+    onSelectLast12Months: () -> Unit,
+    onSelectYear: () -> Unit,
+    onOpenCustom: () -> Unit,
 ) {
     val colors = FintechTheme.colors
+    val supportsStepping = periodFilter is MovementPeriodFilter.Month ||
+        periodFilter is MovementPeriodFilter.Year
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    val granularityLabel = when (periodFilter) {
+        is MovementPeriodFilter.Month -> "Mes"
+        is MovementPeriodFilter.Last12Months -> "12 m"
+        is MovementPeriodFilter.Year -> "Año"
+        is MovementPeriodFilter.Custom -> "Rango"
+    }
+
     Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        SemanticSeriesChip(
-            label = "Saldo",
-            icon = null,
-            isSelected = selectedSeries == AnalysisSeriesType.BALANCE,
-            selectedContainerColor = colors.primaryContainer,
-            selectedContentColor = colors.onPrimaryContainer,
-            selectedBorderColor = colors.primary,
+        Row(
             modifier = Modifier.weight(1f),
-            onClick = { onSeriesSelected(AnalysisSeriesType.BALANCE) },
-        )
-        SemanticSeriesChip(
-            label = "Ingresos",
-            icon = Icons.Default.Add,
-            isSelected = selectedSeries == AnalysisSeriesType.INCOMES,
-            selectedContainerColor = colors.incomeContainer,
-            selectedContentColor = colors.onIncomeContainer,
-            selectedBorderColor = colors.incomeBorder,
-            modifier = Modifier.weight(1f),
-            onClick = { onSeriesSelected(AnalysisSeriesType.INCOMES) },
-        )
-        SemanticSeriesChip(
-            label = "Gastos",
-            icon = Icons.Default.Remove,
-            isSelected = selectedSeries == AnalysisSeriesType.EXPENSES,
-            selectedContainerColor = colors.expenseContainer,
-            selectedContentColor = colors.onExpenseContainer,
-            selectedBorderColor = colors.expenseBorder,
-            modifier = Modifier.weight(1f),
-            onClick = { onSeriesSelected(AnalysisSeriesType.EXPENSES) },
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start,
+        ) {
+            if (supportsStepping) {
+                IconButton(onClick = onPrevious) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Periodo anterior",
+                        tint = colors.textPrimary,
+                    )
+                }
+            }
+            Text(
+                text = periodLabel,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (periodFilter is MovementPeriodFilter.Custom) {
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .clickable(onClick = onOpenCustom)
+                                .padding(horizontal = 8.dp)
+                        } else {
+                            Modifier.padding(horizontal = 4.dp)
+                        },
+                    ),
+            )
+            if (supportsStepping) {
+                IconButton(
+                    onClick = onNext,
+                    enabled = canGoNext,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = "Periodo siguiente",
+                        tint = if (canGoNext) colors.textPrimary else colors.outline,
+                    )
+                }
+            }
+        }
+
+        Box {
+            Surface(
+                onClick = { menuExpanded = true },
+                shape = CircleShape,
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outline),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 14.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = granularityLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primary,
+                        maxLines = 1,
+                    )
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Cambiar periodo",
+                        tint = colors.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                containerColor = colors.surface,
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Mes") },
+                    onClick = {
+                        menuExpanded = false
+                        onSelectMonth()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Últimos 12 meses") },
+                    onClick = {
+                        menuExpanded = false
+                        onSelectLast12Months()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Año natural") },
+                    onClick = {
+                        menuExpanded = false
+                        onSelectYear()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Personalizado…") },
+                    onClick = {
+                        menuExpanded = false
+                        onOpenCustom()
+                    },
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun SemanticSeriesChip(
+private fun HeroKpiCard(
+    uiState: AnalysisUiState,
+    accountLabel: String,
+    onSeriesTypeSelected: (AnalysisSeriesType) -> Unit,
+) {
+    val colors = FintechTheme.colors
+    val haptics = LocalHapticFeedback.current
+
+    val subtitle = when (uiState.seriesType) {
+        AnalysisSeriesType.EXPENSES -> "Gastos · $accountLabel"
+        AnalysisSeriesType.INCOMES -> "Ingresos · $accountLabel"
+        AnalysisSeriesType.BALANCE -> "Saldo neto · $accountLabel"
+    }
+
+    val heroColor = semanticAmountColor(
+        seriesType = uiState.seriesType,
+        amountMinor = uiState.totalMinor,
+        privacyModeEnabled = uiState.privacyModeEnabled,
+    )
+
+    FintechCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 20.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                )
+                Text(
+                    text = "${uiState.transactionCount} mov.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MoneyText(
+                    amountMinor = uiState.totalMinor,
+                    isPrivacyModeEnabled = uiState.privacyModeEnabled,
+                    showPlusSign = uiState.seriesType == AnalysisSeriesType.BALANCE && uiState.totalMinor > 0L,
+                    scaleCents = true,
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    color = heroColor,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                ComparisonBadge(
+                    seriesType = uiState.seriesType,
+                    deltaMinor = uiState.deltaMinor,
+                    deltaPercentage = uiState.deltaPercentage,
+                    comparisonLabel = uiState.comparisonPeriodLabel,
+                    privacyModeEnabled = uiState.privacyModeEnabled,
+                )
+            }
+
+            // Segmented control compacto de serie
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .background(colors.surfaceElevated)
+                    .padding(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SeriesSegmentItem(
+                    label = "Gastos",
+                    selected = uiState.seriesType == AnalysisSeriesType.EXPENSES,
+                    selectedContainer = colors.expenseContainer,
+                    selectedContent = colors.onExpenseContainer,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSeriesTypeSelected(AnalysisSeriesType.EXPENSES)
+                    },
+                )
+                SeriesSegmentItem(
+                    label = "Ingresos",
+                    selected = uiState.seriesType == AnalysisSeriesType.INCOMES,
+                    selectedContainer = colors.incomeContainer,
+                    selectedContent = colors.onIncomeContainer,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSeriesTypeSelected(AnalysisSeriesType.INCOMES)
+                    },
+                )
+                SeriesSegmentItem(
+                    label = "Saldo",
+                    selected = uiState.seriesType == AnalysisSeriesType.BALANCE,
+                    selectedContainer = colors.primaryContainer,
+                    selectedContent = colors.onPrimaryContainer,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSeriesTypeSelected(AnalysisSeriesType.BALANCE)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeriesSegmentItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
-    isSelected: Boolean,
-    selectedContainerColor: Color,
-    selectedContentColor: Color,
-    selectedBorderColor: Color,
+    selected: Boolean,
+    selectedContainer: Color,
+    selectedContent: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = FintechTheme.colors
-    val contentColor = if (isSelected) selectedContentColor else colors.textPrimary
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         shape = CircleShape,
-        color = if (isSelected) selectedContainerColor else colors.surface,
-        border = BorderStroke(1.dp, if (isSelected) selectedBorderColor else colors.outline),
+        color = if (selected) selectedContainer else Color.Transparent,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-            }
+        Box(contentAlignment = Alignment.Center) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 ),
-                color = contentColor,
+                color = if (selected) selectedContent else colors.textSecondary,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
@@ -463,9 +944,132 @@ private fun SemanticSeriesChip(
 }
 
 @Composable
-private fun AnalysisSegmentChip(
+private fun ComparisonBadge(
+    seriesType: AnalysisSeriesType,
+    deltaMinor: Long?,
+    deltaPercentage: Float?,
+    comparisonLabel: String,
+    privacyModeEnabled: Boolean,
+) {
+    val colors = FintechTheme.colors
+
+    if (privacyModeEnabled) {
+        val text = if (comparisonLabel.isNotBlank()) "•• % $comparisonLabel" else "•• %"
+        Surface(
+            shape = CircleShape,
+            color = colors.surfaceElevated,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+        }
+        return
+    }
+
+    if (deltaMinor == null || comparisonLabel.isBlank()) {
+        Text(
+            text = "Sin datos previos para comparar",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textSecondary,
+        )
+        return
+    }
+
+    val isUp = deltaMinor > 0L
+    val isDown = deltaMinor < 0L
+    val isGood = when (seriesType) {
+        AnalysisSeriesType.EXPENSES -> isDown
+        AnalysisSeriesType.INCOMES, AnalysisSeriesType.BALANCE -> isUp
+    }
+    val isBad = when (seriesType) {
+        AnalysisSeriesType.EXPENSES -> isUp
+        AnalysisSeriesType.INCOMES, AnalysisSeriesType.BALANCE -> isDown
+    }
+
+    val containerColor = when {
+        isGood -> colors.incomeContainer
+        isBad -> colors.expenseContainer
+        else -> colors.surfaceElevated
+    }
+    val contentColor = when {
+        isGood -> colors.onIncomeContainer
+        isBad -> colors.onExpenseContainer
+        else -> colors.textSecondary
+    }
+    val formattedValue = if (deltaPercentage != null) {
+        val sign = if (deltaPercentage > 0f) "+" else if (deltaPercentage < 0f) "−" else ""
+        String.format(Locale("es", "ES"), "%s%.1f %%", sign, abs(deltaPercentage))
+    } else {
+        formatSignedCurrency(deltaMinor)
+    }
+
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (isUp || isDown) {
+                Icon(
+                    imageVector = if (isUp) {
+                        Icons.AutoMirrored.Filled.TrendingUp
+                    } else {
+                        Icons.AutoMirrored.Filled.TrendingDown
+                    },
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            Text(
+                text = "$formattedValue $comparisonLabel",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = contentColor,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnalysisTabSwitcher(
+    selectedTab: AnalysisTab,
+    onTabSelected: (AnalysisTab) -> Unit,
+) {
+    val colors = FintechTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(colors.surface)
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        TabPillItem(
+            label = "Categorías",
+            selected = selectedTab == AnalysisTab.CATEGORIES,
+            modifier = Modifier.weight(1f),
+            onClick = { onTabSelected(AnalysisTab.CATEGORIES) },
+        )
+        TabPillItem(
+            label = "Evolución",
+            selected = selectedTab == AnalysisTab.EVOLUTION,
+            modifier = Modifier.weight(1f),
+            onClick = { onTabSelected(AnalysisTab.EVOLUTION) },
+        )
+    }
+}
+
+@Composable
+private fun TabPillItem(
     label: String,
-    isSelected: Boolean,
+    selected: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -474,652 +1078,279 @@ private fun AnalysisSegmentChip(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         shape = CircleShape,
-        color = if (isSelected) colors.primary else colors.surface,
-        border = if (isSelected) null else BorderStroke(1.dp, colors.outline),
+        color = if (selected) colors.primary else Color.Transparent,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 ),
-                color = if (isSelected) colors.onPrimary else colors.textPrimary,
+                color = if (selected) colors.onPrimary else colors.textSecondary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 @Composable
-private fun AnalysisPeriodSection(
-    periodFilter: MovementPeriodFilter,
-    periodLabel: String,
-    onSelectMonth: () -> Unit,
-    onSelectLast12Months: () -> Unit,
-    onSelectYear: () -> Unit,
-    onOpenCustom: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            item {
-                AnalysisPeriodChip(
-                    label = "Mes",
-                    selected = periodFilter is MovementPeriodFilter.Month,
-                    onClick = onSelectMonth,
-                )
-            }
-            item {
-                AnalysisPeriodChip(
-                    label = "12 meses",
-                    selected = periodFilter is MovementPeriodFilter.Last12Months,
-                    onClick = onSelectLast12Months,
-                )
-            }
-            item {
-                AnalysisPeriodChip(
-                    label = "Año",
-                    selected = periodFilter is MovementPeriodFilter.Year,
-                    onClick = onSelectYear,
-                )
-            }
-            item {
-                AnalysisPeriodChip(
-                    label = "Personalizado",
-                    selected = periodFilter is MovementPeriodFilter.Custom,
-                    onClick = onOpenCustom,
-                )
-            }
-        }
-
-        val supportsStepping = periodFilter is MovementPeriodFilter.Month ||
-            periodFilter is MovementPeriodFilter.Year
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            if (supportsStepping) {
-                IconButton(onClick = onPrevious) {
-                    Icon(Icons.Default.ChevronLeft, contentDescription = "Periodo anterior")
-                }
-            } else {
-                Spacer(modifier = Modifier.size(48.dp))
-            }
-
-            val colors = FintechTheme.colors
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = periodLabel,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.textPrimary,
-                )
-            }
-
-            if (supportsStepping) {
-                IconButton(onClick = onNext) {
-                    Icon(Icons.Default.ChevronRight, contentDescription = "Periodo siguiente")
-                }
-            } else if (periodFilter is MovementPeriodFilter.Custom) {
-                TextButton(onClick = onOpenCustom) {
-                    Text("Cambiar")
-                }
-            } else {
-                Spacer(modifier = Modifier.size(48.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun AnalysisPeriodChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = FintechTheme.colors
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        shape = CircleShape,
-        label = { Text(label) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = colors.primary,
-            selectedLabelColor = colors.onPrimary,
-            containerColor = colors.surface,
-            labelColor = colors.textPrimary,
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = colors.outline,
-            selectedBorderColor = colors.primary,
-        ),
-    )
-}
-
-@Composable
-private fun CategoriesAnalysisContent(
-    uiState: AnalysisUiState,
-    onCategoryClick: (String) -> Unit,
-) {
-    val colors = FintechTheme.colors
-    val shades = if (colors.isDark) DarkDonutShades else LightDonutShades
-    val seriesLabel = when (uiState.seriesType) {
-        AnalysisSeriesType.BALANCE -> "Saldo periodo"
-        AnalysisSeriesType.INCOMES -> "Total ingresos"
-        AnalysisSeriesType.EXPENSES -> "Total gastos"
-    }
-
-    if (uiState.categorySlices.isEmpty()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = when (uiState.seriesType) {
-                    AnalysisSeriesType.BALANCE -> "No hay movimientos en este periodo."
-                    AnalysisSeriesType.INCOMES -> "No hay ingresos en este periodo."
-                    AnalysisSeriesType.EXPENSES -> "No hay gastos en este periodo."
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-        return
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            FintechCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 22.dp,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 20.dp, horizontal = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    MonochromeDonutChart(
-                        slices = uiState.categorySlices,
-                        totalMinor = uiState.totalMinor,
-                        seriesType = uiState.seriesType,
-                        seriesLabel = seriesLabel,
-                        privacyModeEnabled = uiState.privacyModeEnabled,
-                    )
-                    Text(
-                        text = "${uiState.transactionCount} movimientos · Pulsa una categoría para ver su detalle",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-
-        if (uiState.seriesType == AnalysisSeriesType.BALANCE) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    SummaryMiniCard(
-                        title = "Ingresos",
-                        amountMinor = uiState.totalIncomesMinor,
-                        privacyModeEnabled = uiState.privacyModeEnabled,
-                        amountColor = colors.onIncomeContainer,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SummaryMiniCard(
-                        title = "Gastos",
-                        amountMinor = uiState.totalExpensesMinor,
-                        privacyModeEnabled = uiState.privacyModeEnabled,
-                        amountColor = colors.onExpenseContainer,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-
-        itemsIndexed(
-            items = uiState.categorySlices,
-            key = { _, slice -> slice.categoryId },
-        ) { index, slice ->
-            val shade = shades[index % shades.size]
-            CategoryRankingRow(
-                slice = slice,
-                shade = shade,
-                seriesType = uiState.seriesType,
-                privacyModeEnabled = uiState.privacyModeEnabled,
-                onClick = { onCategoryClick(slice.categoryId) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun MonochromeDonutChart(
+private fun GroupedCategorySectionCard(
+    title: String,
     slices: List<AnalysisCategorySlice>,
-    totalMinor: Long,
-    seriesType: AnalysisSeriesType,
-    seriesLabel: String,
     privacyModeEnabled: Boolean,
+    accentColor: Color,
+    showMinusSign: Boolean,
+    showPlusSign: Boolean,
+    usePaletteColors: Boolean,
+    selectedCategoryId: String? = null,
+    onSliceClick: (String) -> Unit,
 ) {
     val colors = FintechTheme.colors
-    val shades = if (colors.isDark) DarkDonutShades else LightDonutShades
-    val grossMagnitude = slices.sumOf { abs(it.amountMinor) }
-    val totalColor = when {
-        privacyModeEnabled -> colors.textPrimary
-        seriesType == AnalysisSeriesType.BALANCE && totalMinor > 0L -> colors.onIncomeContainer
-        seriesType == AnalysisSeriesType.BALANCE && totalMinor < 0L -> colors.onExpenseContainer
-        else -> colors.textPrimary
-    }
-
-    Box(
-        modifier = Modifier.size(200.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = 30.dp.toPx()
-            val diameter = size.minDimension - strokeWidth
-            val topLeft = Offset(
-                (size.width - diameter) / 2f,
-                (size.height - diameter) / 2f,
-            )
-            val arcSize = Size(diameter, diameter)
-
-            if (grossMagnitude <= 0L) {
-                drawArc(
-                    color = colors.outline,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth),
-                )
-            } else {
-                var startAngle = -90f
-                val gapDegrees = if (slices.size > 1) 1.5f else 0f
-                slices.forEachIndexed { index, slice ->
-                    val rawSweep = (abs(slice.amountMinor).toFloat() / grossMagnitude.toFloat()) * 360f
-                    val sweep = (rawSweep - gapDegrees).coerceAtLeast(1f)
-                    val color = shades[index % shades.size]
-                    drawArc(
-                        color = color,
-                        startAngle = startAngle,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Butt),
-                    )
-                    startAngle += rawSweep
-                }
-            }
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 24.dp),
-        ) {
-            Text(
-                text = seriesLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
-            )
-            MoneyText(
-                amountMinor = totalMinor,
-                isPrivacyModeEnabled = privacyModeEnabled,
-                showPlusSign = false,
-                scaleCents = true,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = totalColor,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CategoryRankingRow(
-    slice: AnalysisCategorySlice,
-    shade: Color,
-    seriesType: AnalysisSeriesType,
-    privacyModeEnabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = FintechTheme.colors
-    val amountColor = when {
-        privacyModeEnabled -> colors.textPrimary
-        seriesType == AnalysisSeriesType.BALANCE && slice.amountMinor > 0L -> colors.onIncomeContainer
-        seriesType == AnalysisSeriesType.BALANCE && slice.amountMinor < 0L -> colors.onExpenseContainer
-        else -> colors.textPrimary
-    }
     FintechCard(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp),
+        modifier = Modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(shade),
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                CategoryAvatar(
-                    icon = resolveAppIcon(slice.categoryIcon),
-                    containerColor = colors.primaryContainer,
-                    contentColor = colors.primary,
-                    size = 36.dp,
-                    iconSize = 18.dp,
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = slice.categoryName,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "${slice.transactionCount} movimientos",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+            )
+            slices.forEachIndexed { index, slice ->
+                val rowColor = if (privacyModeEnabled) {
+                    colors.outline
+                } else if (usePaletteColors) {
+                    analysisSliceColor(index, colors.isDark, isOther = index >= 6 && slices.size > 7)
+                } else {
+                    accentColor
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    MoneyText(
-                        amountMinor = slice.amountMinor,
-                        isPrivacyModeEnabled = privacyModeEnabled,
-                        showPlusSign = false,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = amountColor,
-                    )
-                    Text(
-                        text = if (privacyModeEnabled) "•• %" else String.format(Locale("es", "ES"), "%.1f %%", slice.percentage),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
+                val isSelected = selectedCategoryId == slice.categoryId
+                CategoryRankingItemRow(
+                    slice = slice,
+                    rowColor = rowColor,
+                    amountColor = if (privacyModeEnabled) {
+                        colors.textPrimary
+                    } else if (showPlusSign) {
+                        colors.incomeGreen
+                    } else if (showMinusSign) {
+                        colors.expenseRed
+                    } else {
+                        colors.textPrimary
+                    },
+                    showMinusSign = showMinusSign,
+                    showPlusSign = showPlusSign,
+                    isSelected = isSelected,
+                    privacyModeEnabled = privacyModeEnabled,
+                    onClick = { onSliceClick(slice.categoryId) },
+                )
+                if (index < slices.lastIndex) {
+                    HorizontalDivider(
+                        color = colors.divider,
+                        thickness = 0.5.dp,
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
             }
-
-            // Barra de proporción
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceElevated),
-            ) {
-                val fraction = (slice.percentage / 100f).coerceIn(0.02f, 1f)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(shade),
-                )
-            }
+            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 }
 
 @Composable
-private fun EvolutionAnalysisContent(
-    uiState: AnalysisUiState,
-    onBucketClick: (AnalysisEvolutionBucket) -> Unit,
+private fun CategoryRankingItemRow(
+    slice: AnalysisCategorySlice,
+    rowColor: Color,
+    amountColor: Color,
+    showMinusSign: Boolean,
+    showPlusSign: Boolean,
+    isSelected: Boolean,
+    privacyModeEnabled: Boolean,
+    onClick: () -> Unit,
 ) {
     val colors = FintechTheme.colors
-    val maxMinor = uiState.evolutionBuckets
-        .mapNotNull { it.amountMinor?.let(::abs) }
-        .maxOrNull()
-        ?.coerceAtLeast(1L)
-        ?: 1L
+    val rowBackground = if (isSelected) colors.surfaceElevated else Color.Transparent
+    val prevDeltaMinor = slice.previousAmountMinor?.let { slice.amountMinor - it }
 
-    val seriesLabel = when (uiState.seriesType) {
-        AnalysisSeriesType.BALANCE -> "Saldo"
-        AnalysisSeriesType.INCOMES -> "Ingresos"
-        AnalysisSeriesType.EXPENSES -> "Gastos"
-    }
-    val totalTitle = when (uiState.seriesType) {
-        AnalysisSeriesType.BALANCE -> "Saldo periodo"
-        AnalysisSeriesType.INCOMES -> "Total Ingresos"
-        AnalysisSeriesType.EXPENSES -> "Total Gastos"
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(rowBackground)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                SummaryMiniCard(
-                    title = totalTitle,
-                    amountMinor = uiState.totalMinor,
-                    privacyModeEnabled = uiState.privacyModeEnabled,
-                    modifier = Modifier.weight(1f),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CategoryAvatar(
+                icon = resolveAppIcon(slice.categoryIcon),
+                containerColor = if (privacyModeEnabled) {
+                    colors.surfaceElevated
+                } else {
+                    rowColor.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
+                },
+                contentColor = if (privacyModeEnabled) colors.textSecondary else rowColor,
+                size = 36.dp,
+                iconSize = 18.dp,
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = slice.categoryName,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                SummaryMiniCard(
-                    title = "Media periodo",
-                    amountMinor = uiState.averagePerBucketMinor,
-                    privacyModeEnabled = uiState.privacyModeEnabled,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
-        item {
-            FintechCard(
-                modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 22.dp,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = "$seriesLabel por tramo · Pulsa una barra para ver movimientos",
+                        text = "${slice.transactionCount} mov.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
-
-                    EvolutionBarChart(
-                        buckets = uiState.evolutionBuckets,
-                        maxMinor = maxMinor,
-                        seriesType = uiState.seriesType,
-                        onBucketClick = onBucketClick,
-                    )
-                }
-            }
-        }
-
-        val elapsedBucketsWithDataOrPast = uiState.evolutionBuckets
-            .filter { !it.isFuture }
-            .reversed()
-
-        if (elapsedBucketsWithDataOrPast.isNotEmpty()) {
-            item {
-                Text(
-                    text = "Desglose por periodo",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = colors.textPrimary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-
-            items(
-                items = elapsedBucketsWithDataOrPast,
-                key = { "${it.startDate}_${it.endDate}" },
-            ) { bucket ->
-                FintechCard(
-                    onClick = { onBucketClick(bucket) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp),
-                    cornerRadius = 18.dp,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = bucket.fullLabel,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = colors.textPrimary,
-                            )
-                            Text(
-                                text = "${bucket.transactionCount} movimientos",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                            )
-                        }
-                        MoneyText(
-                            amountMinor = bucket.amountMinor ?: 0L,
-                            isPrivacyModeEnabled = uiState.privacyModeEnabled,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = colors.primary,
+                    if (!privacyModeEnabled && prevDeltaMinor != null && prevDeltaMinor != 0L) {
+                        Text(
+                            text = "· ${formatSignedCurrency(prevDeltaMinor)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
                         )
                     }
                 }
             }
+            Column(horizontalAlignment = Alignment.End) {
+                MoneyText(
+                    amountMinor = slice.amountMinor,
+                    isPrivacyModeEnabled = privacyModeEnabled,
+                    showPlusSign = showPlusSign && slice.amountMinor > 0L,
+                    showMinusSign = showMinusSign && slice.amountMinor > 0L,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = amountColor,
+                )
+                Text(
+                    text = if (privacyModeEnabled) {
+                        "•• %"
+                    } else {
+                        String.format(Locale("es", "ES"), "%.1f %%", slice.percentage)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceElevated),
+        ) {
+            val fraction = if (privacyModeEnabled) {
+                0.5f
+            } else {
+                (slice.percentage / 100f).coerceIn(0.02f, 1f)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(rowColor),
+            )
         }
     }
 }
 
 @Composable
-private fun SummaryMiniCard(
+private fun EvolutionMiniKpiCard(
     title: String,
     amountMinor: Long,
     privacyModeEnabled: Boolean,
+    showPlusSign: Boolean,
+    amountColor: Color,
     modifier: Modifier = Modifier,
-    amountColor: Color = FintechTheme.colors.textPrimary,
 ) {
     val colors = FintechTheme.colors
     FintechCard(
         modifier = modifier,
-        cornerRadius = 20.dp,
+        cornerRadius = 18.dp,
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             MoneyText(
                 amountMinor = amountMinor,
                 isPrivacyModeEnabled = privacyModeEnabled,
-                showPlusSign = false,
+                showPlusSign = showPlusSign,
                 scaleCents = true,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (privacyModeEnabled) colors.textPrimary else amountColor,
+                color = amountColor,
             )
         }
     }
 }
 
 @Composable
-private fun EvolutionBarChart(
-    buckets: List<AnalysisEvolutionBucket>,
-    maxMinor: Long,
+private fun EvolutionPeakKpiCard(
+    peakBucket: AnalysisEvolutionBucket?,
     seriesType: AnalysisSeriesType,
-    onBucketClick: (AnalysisEvolutionBucket) -> Unit,
+    privacyModeEnabled: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    val chartHeight = 160.dp
-
-    if (buckets.size <= 12) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(chartHeight + 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.Bottom,
+    val colors = FintechTheme.colors
+    val title = when {
+        peakBucket == null -> "Máximo"
+        privacyModeEnabled -> "Máximo"
+        else -> "Máximo · ${peakBucket.label}"
+    }
+    FintechCard(
+        modifier = modifier,
+        cornerRadius = 18.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            buckets.forEach { bucket ->
-                EvolutionBarColumn(
-                    bucket = bucket,
-                    maxMinor = maxMinor,
-                    seriesType = seriesType,
-                    chartHeight = chartHeight,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onBucketClick(bucket) },
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (peakBucket == null) {
+                Text(
+                    text = "Sin datos",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textSecondary,
                 )
-            }
-        }
-    } else {
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(chartHeight + 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            items(
-                items = buckets,
-                key = { "${it.startDate}_${it.endDate}" },
-            ) { bucket ->
-                EvolutionBarColumn(
-                    bucket = bucket,
-                    maxMinor = maxMinor,
-                    seriesType = seriesType,
-                    chartHeight = chartHeight,
-                    modifier = Modifier.width(28.dp),
-                    onClick = { onBucketClick(bucket) },
+            } else {
+                val peakAmount = peakBucket.amountMinor ?: 0L
+                MoneyText(
+                    amountMinor = peakAmount,
+                    isPrivacyModeEnabled = privacyModeEnabled,
+                    showPlusSign = seriesType == AnalysisSeriesType.BALANCE && peakAmount > 0L,
+                    scaleCents = true,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = semanticAmountColor(
+                        seriesType = seriesType,
+                        amountMinor = peakAmount,
+                        privacyModeEnabled = privacyModeEnabled,
+                    ),
                 )
             }
         }
@@ -1127,73 +1358,116 @@ private fun EvolutionBarChart(
 }
 
 @Composable
-private fun EvolutionBarColumn(
-    bucket: AnalysisEvolutionBucket,
-    maxMinor: Long,
+private fun GroupedBreakdownCard(
+    title: String,
+    buckets: List<AnalysisEvolutionBucket>,
     seriesType: AnalysisSeriesType,
-    chartHeight: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    privacyModeEnabled: Boolean,
+    onBucketClick: (AnalysisEvolutionBucket) -> Unit,
 ) {
-    val amountMinor = bucket.amountMinor
-    Column(
-        modifier = modifier
-            .then(
-                if (!bucket.isFuture) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                },
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Bottom,
+    val colors = FintechTheme.colors
+    FintechCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 20.dp,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+            )
+            buckets.forEachIndexed { index, bucket ->
+                val amount = bucket.amountMinor ?: 0L
+                val amountColor = semanticAmountColor(
+                    seriesType = seriesType,
+                    amountMinor = amount,
+                    privacyModeEnabled = privacyModeEnabled,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .clickable { onBucketClick(bucket) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = bucket.fullLabel,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.textPrimary,
+                        )
+                        Text(
+                            text = "${bucket.transactionCount} mov.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    MoneyText(
+                        amountMinor = amount,
+                        isPrivacyModeEnabled = privacyModeEnabled,
+                        showPlusSign = seriesType == AnalysisSeriesType.BALANCE && amount > 0L,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = amountColor,
+                    )
+                }
+                if (index < buckets.lastIndex) {
+                    HorizontalDivider(
+                        color = colors.divider,
+                        thickness = 0.5.dp,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun AnalysisEmptyStateCard(text: String) {
+    val colors = FintechTheme.colors
+    FintechCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 22.dp,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(chartHeight),
-            contentAlignment = Alignment.BottomCenter,
+                .padding(horizontal = 24.dp, vertical = 40.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            if (amountMinor != null) {
-                val magnitude = abs(amountMinor)
-                val fraction = if (magnitude == 0L) {
-                    0.02f
-                } else {
-                    (magnitude.toFloat() / maxMinor.toFloat()).coerceIn(0.04f, 1f)
-                }
-                val colors = FintechTheme.colors
-                val barColor = when {
-                    amountMinor == 0L -> colors.outline
-                    seriesType == AnalysisSeriesType.BALANCE && amountMinor > 0L -> colors.onIncomeContainer
-                    seriesType == AnalysisSeriesType.BALANCE && amountMinor < 0L -> colors.onExpenseContainer
-                    else -> colors.primary
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.72f)
-                        .fillMaxHeight(fraction)
-                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                        .background(barColor),
-                )
-            } else {
-                // Periodo futuro: sin barra (vacío, sin ceros ficticios)
-                HorizontalDivider(
-                    color = FintechTheme.colors.divider,
-                    modifier = Modifier.fillMaxWidth(0.5f),
-                )
-            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
         }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = bucket.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (bucket.isFuture) FintechTheme.colors.outline else FintechTheme.colors.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
+@Composable
+private fun semanticAmountColor(
+    seriesType: AnalysisSeriesType,
+    amountMinor: Long,
+    privacyModeEnabled: Boolean,
+): Color {
+    val colors = FintechTheme.colors
+    return when {
+        privacyModeEnabled -> colors.textPrimary
+        seriesType == AnalysisSeriesType.INCOMES && amountMinor > 0L -> colors.incomeGreen
+        seriesType == AnalysisSeriesType.EXPENSES && amountMinor > 0L -> colors.expenseRed
+        seriesType == AnalysisSeriesType.BALANCE && amountMinor > 0L -> colors.incomeGreen
+        seriesType == AnalysisSeriesType.BALANCE && amountMinor < 0L -> colors.expenseRed
+        else -> colors.textPrimary
+    }
+}
+
+private fun formatSignedCurrency(amountMinor: Long): String {
+    if (amountMinor > 0L) return "+${formatCurrencyText(amountMinor)}"
+    if (amountMinor < 0L) return "−${formatCurrencyText(abs(amountMinor))}"
+    return formatCurrencyText(0L)
+}

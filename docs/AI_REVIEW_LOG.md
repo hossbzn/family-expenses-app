@@ -31,6 +31,35 @@ No sustituye a las especificaciones, al backlog ni al sprint. Sirve como histori
 
 ## Historial de iteraciones
 
+### Iteración 2026-12-28 — Rediseño completo de Análisis V6.2 (claridad, Balance, gráficas interactivas y privacidad)
+- **Rama:** `feat/analysis-redesign` (sobre `main` `f672636`).
+- **Alcance implementado:**
+  1. **`ComputeAnalysisUseCase.kt`:**
+     - Añadidos `previousAmountMinor` e `isIncome` en `AnalysisCategorySlice`, y `previousTotalMinor`, `deltaMinor`, `deltaPercentage`, `savingsRatePercent`, `incomeCategorySlices` y `expenseCategorySlices` en `AnalysisResult` (valores por defecto compatibles hacia atrás).
+     - Extraídos `computePeriodSnapshot(...)` y `resolvePreviousDateRange(...)` para comparar `Month`, `Year`, `Last12Months` y `Custom` contra el periodo inmediatamente anterior manteniendo intactas las invariantes V6 (imputación por `responsibleAccountId`, exclusión de ajustes y devoluciones, Opción A para transferencias normales por cuenta y `Long` en céntimos).
+     - Separadas las listas direccionales de ingresos y gastos para `BALANCE` (porcentajes coherentes al 100 % en cada lista).
+  2. **`AnalysisViewModel.kt`:**
+     - Añadidos `onTogglePrivacyMode()`, `onSelectCategorySlice(...)`, `onSelectBucket(...)` con reseteo automático al cambiar pestaña, cuenta, serie o periodo.
+     - Bloqueado avance a periodos futuros (`canGoNextPeriod` en `onNextPeriod()`).
+     - Añadidas etiquetas contextuales (`comparisonPeriodLabel`, `averageLabel`) y sobrecarga `buildCategoryDrillDown(categoryId, typeOverride)` para drill-down direccional desde `BALANCE`.
+  3. **`AnalysisCharts.kt` (nuevo módulo gráfico):**
+     - Paletas categóricas sobrias diferenciadas para Light y Dark OLED (`DarkChartPalette` / `LightChartPalette`) con color propio para `"Otros"` (a partir de la 7.ª categoría en el anillo).
+     - `InteractiveDonutChart`: toque sobre sector para inspeccionar en el centro, atenuación de no seleccionados y ocultación total de proporciones en modo privacidad.
+     - `BalanceFlowCard`: barras comparables Ingresos vs Gastos, resultado neto y pill de tasa de ahorro (barras uniformes neutras y `"•• %"` en privacidad).
+     - `EvolutionBarChart`: colores semánticos coherentes, eje cero real bidireccional en `BALANCE`, líneas guía con escala Y y línea discontinua de media (ocultas en privacidad), auto-scroll al tramo actual en vista diaria e inspector en 2 pasos (`Ver movs`).
+  4. **`AnalysisScreen.kt`:**
+     - Cabecera compacta con desplegable de cuenta (`Todas` / `Familia` / `Personal`) y botón de Modo de Privacidad (ojo), más barra única de periodo (`< fecha >` + desplegable de granularidad `Mes / 12 m / Año / Rango`).
+     - Tarjeta Hero KPI compacta (total, badge comparativo vs periodo anterior, contador y selector segmentado `Gastos | Ingresos | Saldo`), selector pill `Categorías | Evolución`, tarjetas agrupadas con divisores (en lugar de tarjetas sueltas con borde en oscuro), vista dedicada para `BALANCE` y filtrado de días vacíos (`0 mov.`) en el desglose mensual/diario.
+     - Densidad vertical ajustada preservando objetivos táctiles mínimos de `48 dp` para mostrar KPI, gráfico y primeras filas por encima del pliegue en `360×780` y `412×915`.
+  5. **Tests y documentación:**
+     - Ampliados `ComputeAnalysisUseCaseTest.kt`, `AnalysisViewModelTest.kt` y reescrito `AnalysisScreenUiTest.kt` (6 tests cubriendo Gastos, Balance, Evolución, privacidad ON/OFF, modo oscuro OLED, inspector y filtrado de días vacíos en `360×800`).
+     - Sincronizados `docs/V6_SPEC.md`, `docs/sdd.md` y `docs/Documentacion.md`.
+- **Validación automática (`./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon`):**
+  - `testDebugUnitTest`: **PASA** (**214 tests en 46 suites, 0 fallos, 0 errores, 0 omitidos**).
+  - `lintDebug`: **PASA** (**0 errores**, 0 warnings en archivos de Análisis; 22 avisos totales existentes).
+  - `assembleDebug`: **PASA** (`app/build/outputs/apk/debug/app-debug.apk`, 22 MB).
+- **Pendiente:** Revisión visual/interactiva en emulador o Galaxy S25 (no hay dispositivo/emulador conectado en este entorno).
+
 ### Iteración 2026-12-23 — Endurecimiento del detector y parser de notificaciones Curve Pay
 - **Rama:** `fix/curve-notification-parser` (sobre `main` `1f95209`).
 - **Contexto:** Capturas reales de Galaxy S25 mostraban `Revisar pago (Curve)` con `Comercio / nota: Curve` (`10,64`) y notificación expandida de Curve Pay con formato multilínea `Curve` / `2.50€ - Benevola Pasteleri Barcelona Esp` / `💳 CRO` (junto a Crypto.com `€2.50 EUR gastados en Crv*Benevola Pasteleri`).

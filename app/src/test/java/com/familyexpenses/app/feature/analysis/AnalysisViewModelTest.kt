@@ -150,10 +150,10 @@ class AnalysisViewModelTest {
         )
 
         val fakePreferences = object : UserPreferencesRepository {
-            var privacyMode = false
+            private val privacyFlow = MutableStateFlow(false)
             var notifications = true
-            override fun observePrivacyModeEnabled(): Flow<Boolean> = MutableStateFlow(privacyMode)
-            override fun setPrivacyModeEnabled(enabled: Boolean) { privacyMode = enabled }
+            override fun observePrivacyModeEnabled(): Flow<Boolean> = privacyFlow
+            override fun setPrivacyModeEnabled(enabled: Boolean) { privacyFlow.value = enabled }
             override fun observeNotificationsEnabled(): Flow<Boolean> = MutableStateFlow(notifications)
             override fun setNotificationsEnabled(enabled: Boolean) { notifications = enabled }
             override fun getLastNotifiedPendingFingerprint(): String = ""
@@ -252,8 +252,69 @@ class AnalysisViewModelTest {
         assertEquals(115500L, state.totalMinor)
         val balanceDrillDown = viewModel.buildCategoryDrillDown("cat-food")
         assertEquals(MovementTypeFilter.ANALYSIS_BALANCE.name, balanceDrillDown.typeFilterName)
+        val expenseOverrideDrillDown = viewModel.buildCategoryDrillDown("cat-food", MovementTypeFilter.EXPENSES)
+        assertEquals(MovementTypeFilter.EXPENSES.name, expenseOverrideDrillDown.typeFilterName)
+        val incomeOverrideDrillDown = viewModel.buildCategoryDrillDown("cat-salary", MovementTypeFilter.INCOMES)
+        assertEquals(MovementTypeFilter.INCOMES.name, incomeOverrideDrillDown.typeFilterName)
         val transferDrillDown = viewModel.buildCategoryDrillDown(ComputeAnalysisUseCase.TRANSFERS_SLICE_CATEGORY_ID)
         assertEquals(MovementTypeFilter.TRANSFERS.name, transferDrillDown.typeFilterName)
         assertEquals("", transferDrillDown.categoryId)
+    }
+
+    @Test
+    fun `toggles privacy mode, guards next period at current month or year, and resets selections on change`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        advanceUntilIdle()
+
+        // Toggle privacidad
+        assertEquals(false, viewModel.uiState.value.privacyModeEnabled)
+        viewModel.onTogglePrivacyMode()
+        advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.privacyModeEnabled)
+
+        // En mes actual: no se puede avanzar al futuro
+        assertEquals(false, viewModel.uiState.value.canGoNextPeriod)
+        assertEquals("Media diaria", viewModel.uiState.value.averageLabel)
+        val initialPeriodLabel = viewModel.uiState.value.periodLabel
+        viewModel.onNextPeriod()
+        advanceUntilIdle()
+        assertEquals(initialPeriodLabel, viewModel.uiState.value.periodLabel)
+
+        // Retroceder un mes permite volver adelante
+        viewModel.onPreviousPeriod()
+        advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.canGoNextPeriod)
+        viewModel.onNextPeriod()
+        advanceUntilIdle()
+        assertEquals(initialPeriodLabel, viewModel.uiState.value.periodLabel)
+        assertEquals(false, viewModel.uiState.value.canGoNextPeriod)
+
+        // Año actual: etiqueta "Media mensual" y comparación "vs <año anterior>"
+        viewModel.onSelectYearPeriod()
+        advanceUntilIdle()
+        assertEquals("Media mensual", viewModel.uiState.value.averageLabel)
+        assertEquals("vs ${LocalDate.now().year - 1}", viewModel.uiState.value.comparisonPeriodLabel)
+        assertEquals(false, viewModel.uiState.value.canGoNextPeriod)
+
+        // Selección de categoría con toggle y reseteo al cambiar de pestaña
+        viewModel.onSelectCategorySlice("cat-food")
+        advanceUntilIdle()
+        assertEquals("cat-food", viewModel.uiState.value.selectedCategoryId)
+        viewModel.onSelectCategorySlice("cat-food")
+        advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.selectedCategoryId)
+        viewModel.onSelectCategorySlice("cat-food")
+        viewModel.onTabSelected(AnalysisTab.EVOLUTION)
+        advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.selectedCategoryId)
+
+        // Selección de barra con toggle y reseteo al cambiar serie
+        val janBucket = viewModel.uiState.value.evolutionBuckets.first()
+        viewModel.onSelectBucket(janBucket)
+        advanceUntilIdle()
+        assertEquals(janBucket.startDate, viewModel.uiState.value.selectedBucketStartDate)
+        viewModel.onSeriesTypeSelected(AnalysisSeriesType.INCOMES)
+        advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.selectedBucketStartDate)
     }
 }

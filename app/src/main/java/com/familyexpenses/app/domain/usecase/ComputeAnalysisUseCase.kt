@@ -28,6 +28,8 @@ data class AnalysisCategorySlice(
     val amountMinor: Long,
     val percentage: Float,
     val transactionCount: Int,
+    val previousAmountMinor: Long? = null,
+    val isIncome: Boolean = false,
 )
 
 data class AnalysisEvolutionBucket(
@@ -49,6 +51,12 @@ data class AnalysisResult(
     val evolutionBuckets: List<AnalysisEvolutionBucket>,
     val totalIncomesMinor: Long = 0L,
     val totalExpensesMinor: Long = 0L,
+    val previousTotalMinor: Long? = null,
+    val deltaMinor: Long? = null,
+    val deltaPercentage: Float? = null,
+    val savingsRatePercent: Float? = null,
+    val incomeCategorySlices: List<AnalysisCategorySlice> = emptyList(),
+    val expenseCategorySlices: List<AnalysisCategorySlice> = emptyList(),
 )
 
 class ComputeAnalysisUseCase @Inject constructor(
@@ -66,7 +74,161 @@ class ComputeAnalysisUseCase @Inject constructor(
         transfers: List<TransferEntity> = emptyList(),
     ): AnalysisResult {
         val (periodStart, periodEnd) = filterMovementsUseCase.resolveDateRange(periodFilter)
+        val (prevStart, prevEnd) = resolvePreviousDateRange(periodFilter, periodStart, periodEnd)
 
+        val currentSnapshot = computePeriodSnapshot(
+            transactions = transactions,
+            transfers = transfers,
+            accountFilter = accountFilter,
+            seriesType = seriesType,
+            periodStart = periodStart,
+            periodEnd = periodEnd,
+            zoneId = zoneId,
+        )
+        val previousSnapshot = computePeriodSnapshot(
+            transactions = transactions,
+            transfers = transfers,
+            accountFilter = accountFilter,
+            seriesType = seriesType,
+            periodStart = prevStart,
+            periodEnd = prevEnd,
+            zoneId = zoneId,
+        )
+
+        val totalIncomesMinor = currentSnapshot.totalIncomesMinor
+        val totalExpensesMinor = currentSnapshot.totalExpensesMinor
+        val totalMinor = currentSnapshot.totalMinor
+        val categoryMap = categories.associateBy { it.id }
+
+        val incomeCategorySlices = if (seriesType == AnalysisSeriesType.INCOMES || seriesType == AnalysisSeriesType.BALANCE) {
+            buildDirectionalSlices(
+                transactions = currentSnapshot.matchingTransactions.filter { it.type == TransactionType.INCOME },
+                transfers = currentSnapshot.matchingTransfers.filter { it.isIncoming },
+                previousTransactions = previousSnapshot.matchingTransactions.filter { it.type == TransactionType.INCOME },
+                previousTransfers = previousSnapshot.matchingTransfers.filter { it.isIncoming },
+                categoryMap = categoryMap,
+                totalMinor = totalIncomesMinor,
+                isIncome = true,
+            )
+        } else {
+            emptyList()
+        }
+
+        val expenseCategorySlices = if (seriesType == AnalysisSeriesType.EXPENSES || seriesType == AnalysisSeriesType.BALANCE) {
+            buildDirectionalSlices(
+                transactions = currentSnapshot.matchingTransactions.filter { it.type == TransactionType.EXPENSE },
+                transfers = currentSnapshot.matchingTransfers.filter { !it.isIncoming },
+                previousTransactions = previousSnapshot.matchingTransactions.filter { it.type == TransactionType.EXPENSE },
+                previousTransfers = previousSnapshot.matchingTransfers.filter { !it.isIncoming },
+                categoryMap = categoryMap,
+                totalMinor = totalExpensesMinor,
+                isIncome = false,
+            )
+        } else {
+            emptyList()
+        }
+
+        val categorySlices = when (seriesType) {
+            AnalysisSeriesType.INCOMES -> incomeCategorySlices
+            AnalysisSeriesType.EXPENSES -> expenseCategorySlices
+            AnalysisSeriesType.BALANCE -> buildBalanceCombinedSlices(
+                current = currentSnapshot,
+                previous = previousSnapshot,
+                categoryMap = categoryMap,
+            )
+        }
+
+        val previousTotalMinor = if (previousSnapshot.hasEntries) previousSnapshot.totalMinor else null
+        val deltaMinor = previousTotalMinor?.let { totalMinor - it }
+        val deltaPercentage = if (previousTotalMinor != null && previousTotalMinor != 0L) {
+            ((totalMinor - previousTotalMinor).toDouble() * 100.0 / abs(previousTotalMinor).toDouble()).toFloat()
+        } else {
+            null
+        }
+        val savingsRatePercent = if (seriesType == AnalysisSeriesType.BALANCE && totalIncomesMinor > 0L) {
+            ((totalIncomesMinor - totalExpensesMinor).toDouble() * 100.0 / totalIncomesMinor.toDouble()).toFloat()
+        } else {
+            null
+        }
+
+        val bucketsSpec = buildBuckets(periodFilter, periodStart, periodEnd)
+        val txsWithDate = currentSnapshot.matchingTransactions.map { tx ->
+            tx to Instant.ofEpochMilli(tx.occurredAt).atZone(zoneId).toLocalDate()
+        }
+
+        val evolutionBuckets = bucketsSpec.map { spec ->
+            if (spec.startDate.isAfter(today)) {
+                AnalysisEvolutionBucket(
+                    label = spec.label,
+                    fullLabel = spec.fullLabel,
+                    startDate = spec.startDate,
+                    endDate = spec.endDate,
+                    amountMinor = null,
+                    transactionCount = 0,
+                )
+            } else {
+                val bucketTxs = txsWithDate.filter { (_, date) ->
+                    !date.isBefore(spec.startDate) && !date.isAfter(spec.endDate)
+                }
+                val bucketTransfers = currentSnapshot.matchingTransfers.filter { transfer ->
+                    !transfer.date.isBefore(spec.startDate) && !transfer.date.isAfter(spec.endDate)
+                }
+                val txAmount = if (seriesType == AnalysisSeriesType.BALANCE) {
+                    bucketTxs.sumOf { (tx, _) ->
+                        if (tx.type == TransactionType.INCOME) tx.amountMinor else -tx.amountMinor
+                    }
+                } else {
+                    bucketTxs.sumOf { (tx, _) -> tx.amountMinor }
+                }
+                val transferAmount = if (seriesType == AnalysisSeriesType.BALANCE) {
+                    bucketTransfers.sumOf { if (it.isIncoming) it.amountMinor else -it.amountMinor }
+                } else {
+                    bucketTransfers.sumOf { it.amountMinor }
+                }
+                AnalysisEvolutionBucket(
+                    label = spec.label,
+                    fullLabel = spec.fullLabel,
+                    startDate = spec.startDate,
+                    endDate = spec.endDate,
+                    amountMinor = txAmount + transferAmount,
+                    transactionCount = bucketTxs.size + bucketTransfers.size,
+                )
+            }
+        }
+
+        val elapsedBuckets = evolutionBuckets.filter { !it.isFuture }
+        val averageMinor = if (elapsedBuckets.isNotEmpty()) {
+            totalMinor / elapsedBuckets.size
+        } else {
+            0L
+        }
+
+        return AnalysisResult(
+            totalMinor = totalMinor,
+            averagePerBucketMinor = averageMinor,
+            transactionCount = currentSnapshot.matchingTransactions.size + currentSnapshot.matchingTransfers.size,
+            categorySlices = categorySlices,
+            evolutionBuckets = evolutionBuckets,
+            totalIncomesMinor = totalIncomesMinor,
+            totalExpensesMinor = totalExpensesMinor,
+            previousTotalMinor = previousTotalMinor,
+            deltaMinor = deltaMinor,
+            deltaPercentage = deltaPercentage,
+            savingsRatePercent = savingsRatePercent,
+            incomeCategorySlices = incomeCategorySlices,
+            expenseCategorySlices = expenseCategorySlices,
+        )
+    }
+
+    private fun computePeriodSnapshot(
+        transactions: List<TransactionEntity>,
+        transfers: List<TransferEntity>,
+        accountFilter: MovementAccountFilter,
+        seriesType: AnalysisSeriesType,
+        periodStart: LocalDate,
+        periodEnd: LocalDate,
+        zoneId: ZoneId,
+    ): PeriodSnapshot {
         // Excluir TransactionType.ADJUSTMENT y TransferType.REIMBURSEMENT.
         // TransferType.NORMAL solo cuenta al filtrar por una cuenta concreta (Opción A):
         // entrante = ingreso en destino, saliente = gasto en origen; en "Todas" se netea a 0.
@@ -129,22 +291,100 @@ class ComputeAnalysisUseCase @Inject constructor(
             AnalysisSeriesType.INCOMES -> totalIncomesMinor
             AnalysisSeriesType.BALANCE -> totalIncomesMinor - totalExpensesMinor
         }
-        val grossTotalMinor = if (seriesType == AnalysisSeriesType.BALANCE) {
-            totalIncomesMinor + totalExpensesMinor
-        } else {
-            totalMinor
-        }
-        val categoryMap = categories.associateBy { it.id }
 
-        val txCategorySlices = matchingTransactions
+        return PeriodSnapshot(
+            matchingTransactions = matchingTransactions,
+            matchingTransfers = matchingTransfers,
+            totalIncomesMinor = totalIncomesMinor,
+            totalExpensesMinor = totalExpensesMinor,
+            totalMinor = totalMinor,
+        )
+    }
+
+    private fun buildDirectionalSlices(
+        transactions: List<TransactionEntity>,
+        transfers: List<TransferAnalysisEntry>,
+        previousTransactions: List<TransactionEntity>,
+        previousTransfers: List<TransferAnalysisEntry>,
+        categoryMap: Map<String, CategoryEntity>,
+        totalMinor: Long,
+        isIncome: Boolean,
+    ): List<AnalysisCategorySlice> {
+        val prevByCategory = previousTransactions
+            .groupBy { it.categoryId }
+            .mapValues { (_, txs) -> txs.sumOf { it.amountMinor } }
+
+        val txSlices = transactions
             .groupBy { it.categoryId }
             .map { (categoryId, txs) ->
                 val cat = categoryMap[categoryId]
-                val sum = if (seriesType == AnalysisSeriesType.BALANCE) {
-                    txs.sumOf { if (it.type == TransactionType.INCOME) it.amountMinor else -it.amountMinor }
+                val sum = txs.sumOf { it.amountMinor }
+                val pct = if (totalMinor > 0L) {
+                    (abs(sum).toDouble() * 100.0 / totalMinor.toDouble()).toFloat()
                 } else {
-                    txs.sumOf { it.amountMinor }
+                    0f
                 }
+                val prevSum = prevByCategory[categoryId]?.takeIf { it != 0L }
+                AnalysisCategorySlice(
+                    categoryId = categoryId,
+                    categoryName = cat?.name ?: "Sin categoría",
+                    categoryIcon = cat?.icon ?: "category",
+                    amountMinor = sum,
+                    percentage = pct,
+                    transactionCount = txs.size,
+                    previousAmountMinor = prevSum,
+                    isIncome = isIncome,
+                )
+            }
+
+        val transferSlice = if (transfers.isNotEmpty()) {
+            val transferSum = transfers.sumOf { it.amountMinor }
+            val prevTransferSum = previousTransfers.sumOf { it.amountMinor }.takeIf { it != 0L }
+            val pct = if (totalMinor > 0L) {
+                (abs(transferSum).toDouble() * 100.0 / totalMinor.toDouble()).toFloat()
+            } else {
+                0f
+            }
+            listOf(
+                AnalysisCategorySlice(
+                    categoryId = TRANSFERS_SLICE_CATEGORY_ID,
+                    categoryName = "Transferencias",
+                    categoryIcon = "swap_horiz",
+                    amountMinor = transferSum,
+                    percentage = pct,
+                    transactionCount = transfers.size,
+                    previousAmountMinor = prevTransferSum,
+                    isIncome = isIncome,
+                ),
+            )
+        } else {
+            emptyList()
+        }
+
+        return (txSlices + transferSlice)
+            .sortedWith(
+                compareByDescending<AnalysisCategorySlice> { abs(it.amountMinor) }
+                    .thenBy { it.categoryName },
+            )
+    }
+
+    private fun buildBalanceCombinedSlices(
+        current: PeriodSnapshot,
+        previous: PeriodSnapshot,
+        categoryMap: Map<String, CategoryEntity>,
+    ): List<AnalysisCategorySlice> {
+        val grossTotalMinor = current.totalIncomesMinor + current.totalExpensesMinor
+        val prevByCategory = previous.matchingTransactions
+            .groupBy { it.categoryId }
+            .mapValues { (_, txs) ->
+                txs.sumOf { if (it.type == TransactionType.INCOME) it.amountMinor else -it.amountMinor }
+            }
+
+        val txSlices = current.matchingTransactions
+            .groupBy { it.categoryId }
+            .map { (categoryId, txs) ->
+                val cat = categoryMap[categoryId]
+                val sum = txs.sumOf { if (it.type == TransactionType.INCOME) it.amountMinor else -it.amountMinor }
                 val pct = if (grossTotalMinor > 0L) {
                     (abs(sum).toDouble() * 100.0 / grossTotalMinor.toDouble()).toFloat()
                 } else {
@@ -157,15 +397,16 @@ class ComputeAnalysisUseCase @Inject constructor(
                     amountMinor = sum,
                     percentage = pct,
                     transactionCount = txs.size,
+                    previousAmountMinor = prevByCategory[categoryId]?.takeIf { it != 0L },
+                    isIncome = sum > 0L,
                 )
             }
 
-        val transferSlice = if (matchingTransfers.isNotEmpty()) {
-            val transferSum = if (seriesType == AnalysisSeriesType.BALANCE) {
-                matchingTransfers.sumOf { if (it.isIncoming) it.amountMinor else -it.amountMinor }
-            } else {
-                matchingTransfers.sumOf { it.amountMinor }
-            }
+        val transferSlice = if (current.matchingTransfers.isNotEmpty()) {
+            val transferSum = current.matchingTransfers.sumOf { if (it.isIncoming) it.amountMinor else -it.amountMinor }
+            val prevTransferSum = previous.matchingTransfers
+                .sumOf { if (it.isIncoming) it.amountMinor else -it.amountMinor }
+                .takeIf { it != 0L }
             val pct = if (grossTotalMinor > 0L) {
                 (abs(transferSum).toDouble() * 100.0 / grossTotalMinor.toDouble()).toFloat()
             } else {
@@ -178,80 +419,55 @@ class ComputeAnalysisUseCase @Inject constructor(
                     categoryIcon = "swap_horiz",
                     amountMinor = transferSum,
                     percentage = pct,
-                    transactionCount = matchingTransfers.size,
+                    transactionCount = current.matchingTransfers.size,
+                    previousAmountMinor = prevTransferSum,
+                    isIncome = transferSum > 0L,
                 ),
             )
         } else {
             emptyList()
         }
 
-        val categorySlices = (txCategorySlices + transferSlice)
+        return (txSlices + transferSlice)
             .sortedWith(
                 compareByDescending<AnalysisCategorySlice> { abs(it.amountMinor) }
                     .thenBy { it.categoryName },
             )
+    }
 
-        val bucketsSpec = buildBuckets(periodFilter, periodStart, periodEnd)
-        val txsWithDate = matchingTransactions.map { tx ->
-            tx to Instant.ofEpochMilli(tx.occurredAt).atZone(zoneId).toLocalDate()
+    private fun resolvePreviousDateRange(
+        periodFilter: MovementPeriodFilter,
+        periodStart: LocalDate,
+        periodEnd: LocalDate,
+    ): Pair<LocalDate, LocalDate> = when (periodFilter) {
+        is MovementPeriodFilter.Month -> {
+            val prevMonth = periodFilter.yearMonth.minusMonths(1)
+            prevMonth.atDay(1) to prevMonth.atEndOfMonth()
         }
-
-        val evolutionBuckets = bucketsSpec.map { spec ->
-            if (spec.startDate.isAfter(today)) {
-                AnalysisEvolutionBucket(
-                    label = spec.label,
-                    fullLabel = spec.fullLabel,
-                    startDate = spec.startDate,
-                    endDate = spec.endDate,
-                    amountMinor = null,
-                    transactionCount = 0,
-                )
-            } else {
-                val bucketTxs = txsWithDate.filter { (_, date) ->
-                    !date.isBefore(spec.startDate) && !date.isAfter(spec.endDate)
-                }
-                val bucketTransfers = matchingTransfers.filter { transfer ->
-                    !transfer.date.isBefore(spec.startDate) && !transfer.date.isAfter(spec.endDate)
-                }
-                val txAmount = if (seriesType == AnalysisSeriesType.BALANCE) {
-                    bucketTxs.sumOf { (tx, _) ->
-                        if (tx.type == TransactionType.INCOME) tx.amountMinor else -tx.amountMinor
-                    }
-                } else {
-                    bucketTxs.sumOf { (tx, _) -> tx.amountMinor }
-                }
-                val transferAmount = if (seriesType == AnalysisSeriesType.BALANCE) {
-                    bucketTransfers.sumOf { if (it.isIncoming) it.amountMinor else -it.amountMinor }
-                } else {
-                    bucketTransfers.sumOf { it.amountMinor }
-                }
-                AnalysisEvolutionBucket(
-                    label = spec.label,
-                    fullLabel = spec.fullLabel,
-                    startDate = spec.startDate,
-                    endDate = spec.endDate,
-                    amountMinor = txAmount + transferAmount,
-                    transactionCount = bucketTxs.size + bucketTransfers.size,
-                )
-            }
+        is MovementPeriodFilter.Year -> {
+            val prevYear = periodFilter.year - 1
+            LocalDate.of(prevYear, 1, 1) to LocalDate.of(prevYear, 12, 31)
         }
-
-        val elapsedBuckets = evolutionBuckets.filter { !it.isFuture }
-        val averageMinor = if (elapsedBuckets.isNotEmpty()) {
-            totalMinor / elapsedBuckets.size
-        } else {
-            0L
+        is MovementPeriodFilter.Last12Months -> {
+            val refMonth = YearMonth.from(periodFilter.referenceDate)
+            val prevStartMonth = refMonth.minusMonths(23)
+            val prevEndMonth = refMonth.minusMonths(12)
+            prevStartMonth.atDay(1) to prevEndMonth.atEndOfMonth()
         }
+        is MovementPeriodFilter.Custom -> {
+            val spanDays = ChronoUnit.DAYS.between(periodStart, periodEnd) + 1
+            periodStart.minusDays(spanDays) to periodStart.minusDays(1)
+        }
+    }
 
-        return AnalysisResult(
-            totalMinor = totalMinor,
-            averagePerBucketMinor = averageMinor,
-            transactionCount = matchingTransactions.size + matchingTransfers.size,
-            categorySlices = categorySlices,
-            evolutionBuckets = evolutionBuckets,
-            totalIncomesMinor = totalIncomesMinor,
-            totalExpensesMinor = totalExpensesMinor,
-        )
+    private data class PeriodSnapshot(
+        val matchingTransactions: List<TransactionEntity>,
+        val matchingTransfers: List<TransferAnalysisEntry>,
+        val totalIncomesMinor: Long,
+        val totalExpensesMinor: Long,
+        val totalMinor: Long,
+    ) {
+        val hasEntries: Boolean get() = matchingTransactions.isNotEmpty() || matchingTransfers.isNotEmpty()
     }
 
     private data class TransferAnalysisEntry(

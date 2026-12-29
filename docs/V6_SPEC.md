@@ -61,11 +61,14 @@ No interpretar transferencias como devolución automáticamente.
 - Pulsar fila abre detalle para editar/eliminar; conservar estado de filtros al volver. Mostrar origen/destino en transferencias y adelantos.
 
 ## 6. Análisis
-- Dos pestañas Categorías y Evolución; inicial Categorías.
-- Filtros compartidos de cuenta, periodo y serie (**Saldo**, **Ingresos** o **Gastos**).
-- Categorías: anillo monocromático y ranking con importes/porcentajes.
-- Evolución: una serie de barras (**Saldo**, **Ingresos** o **Gastos**); mensual para años/12 meses, diaria para mes; granularidad adecuada para rango personalizado. Meses futuros vacíos, no ceros ficticios.
-- Al pulsar categoría o barra abrir Movimientos con filtros aplicados; al volver recuperar íntegro el estado de Análisis.
+- Cabecera compacta con selector desplegable de cuenta (`Todas` / `Familia` / `Personal`), botón de Modo de Privacidad (ojo) y barra única de periodo (`< fecha >` sin avanzar a periodos futuros + selector de granularidad `Mes / 12 m / Año / Personalizado`).
+- Tarjeta Hero KPI desplazable con selector segmentado de serie (**Gastos**, **Ingresos** o **Saldo**), importe principal, badge comparativo vs periodo anterior (oculto en modo privacidad) y contador de movimientos.
+- Dos pestañas tipo pill: **Categorías** (predeterminada) y **Evolución**.
+- **Categorías:**
+  - En **Gastos** e **Ingresos**: anillo interactivo con paleta categórica sobria diferenciada (agrupando excedentes en «Otros» a partir de la 7.ª categoría dentro del anillo), toque sobre sector para inspeccionar y acción directa para ir a Movimientos; ranking inferior en una tarjeta agrupada con divisores y delta sutil vs periodo anterior.
+  - En **Saldo**: tarjeta dedicada de **Flujo del periodo** (barras comparables de Ingresos frente a Gastos, resultado neto y tasa de ahorro) más desgloses separados de gastos e ingresos (en lugar de un anillo mezclado).
+- **Evolución:** KPIs de media contextual (`Media diaria` / `Media semanal` / `Media mensual` / `Media anual`) y máximo del periodo; barras con color semántico coherente, eje cero real para valores negativos en **Saldo**, líneas guía de escala y línea discontinua de media (ocultas en modo privacidad), auto-scroll al tramo actual en vistas diarias, meses/días futuros vacíos (no ceros ficticios), toque en 2 pasos (inspeccionar en franja superior → botón «Ver movs») y desglose inferior sin días vacíos (`0 mov.`) en vistas diarias.
+- Al profundizar a Movimientos desde una categoría, desglose o barra se aplican los filtros correspondientes (respetando la dirección en **Saldo**); al volver se recupera íntegro el estado de Análisis.
 - Atribuir gastos a cuenta responsable. Al filtrar por una cuenta concreta (`Familia` o `Personal`), las transferencias normales (`NORMAL`) cuentan como gasto en la cuenta origen y como ingreso en la cuenta destino (agrupadas en la categoría «Transferencias» en Categorías); con el filtro `Todas` se compensan entre cuentas (neto 0, excluidas). Excluir siempre devoluciones de adelanto y ajustes de saldo.
 
 ## 7. Cuenta y transferencias

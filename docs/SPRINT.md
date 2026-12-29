@@ -164,12 +164,14 @@
   - Paleta `FintechTheme` y máscara `"•••• €"` en importes previstos/pendientes de recurrentes (`RecurrenceScreen`, `RecurrenceFormScreen`); validado.
 - [x] **V6-22 a V6-27 y Quick Wins V6 (DONE):**
   - Escala tipográfica y tintes semánticos (`V6-22`), saldo mensual en tarjetas de Inicio (`V6-23`), reorganización de Recurrentes (`V6-24`), acción «Hacer recurrente» (`V6-25`), App Shortcuts (`V6-26`), abrir/editar movimientos recientes desde Inicio (`V6-27`), teclado con suma/resta `+`/`−` (`UX-010`) y fecha de última copia JSON en Ajustes; todos validados.
+- [x] **V6-17 — Aplicación del sistema visual a Análisis y rediseño V6.2 (DONE, P1):**
+  - Rediseño completo de Análisis V6.2 (`ComputeAnalysisUseCase`, `AnalysisViewModel`, `AnalysisCharts`, `AnalysisScreen`): paletas diferenciadas claro/oscuro OLED, donut interactivo, vista `BALANCE`, comparativa contra periodo anterior, privacidad integral y tests UI Compose (`AnalysisScreenUiTest`, 6 tests). Validado por el usuario en Galaxy S25.
 - [x] **Bandeja de «Pagos detectados» por notificaciones — Opción A (DONE):**
   - Detección local offline de Curve, Samsung Pay, Google Wallet y Crypto.com (`DetectedPaymentEntity`, `MIGRATION_5_6`, `PaymentNotificationListenerService`, `DetectedPaymentsScreen`); validada.
+- [x] **V6-29 — Memoria del último pago detectado y tarjetas de validación rápida (DONE, P1):**
+  - Persistencia de la última cuenta pagadora, responsable y categoría confirmadas, sugerencias por historial del comercio no genérico (`SuggestCategoryForMerchantUseCase`), tarjetas enriquecidas con `rawPreview` (oculto en privacidad), toggles de cuenta con aviso de adelanto y selector inline de categoría (`DetectedPaymentsViewModelTest`, `DetectedPaymentsScreenUiTest`). Validado por el usuario en Galaxy S25.
 
 ### Historias en revisión final (`REVIEW`):
-- [x] **V6-17 — Aplicación del sistema visual a Análisis: categorías y evolución (REVIEW, P1):**
-  - Paleta `FintechTheme` (azul petróleo en modo claro / cian-azul en oscuro), enmascaramiento de importes (`"•••• €"`) y porcentajes (`"•• %"`) con privacidad activa, y tests UI Compose (`AnalysisScreenUiTest` en Robolectric `w412dp-h915dp`). Pendiente únicamente confirmación visual final en Galaxy S25.
 - [x] **V6-18 — Rediseño compacto y unificado de Nuevo Gasto y Nuevo Ingreso (REVIEW, P1):**
   - Estructura compartida `CompactTransactionForm`, teclado `+`/`−` de 48 dp, `TransactionDetailsBottomSheet` con `rememberSaveable`, modo privacidad en importe y expresión (`AddExpenseViewModel`/`AddIncomeViewModel`), y tests UI Compose (`CompactTransactionFormUiTest` en `360 dp` y `412 dp` con `fontScale = 1.3f`). Pendiente únicamente confirmación visual final en Galaxy S25.
 

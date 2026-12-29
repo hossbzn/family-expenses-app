@@ -297,9 +297,10 @@
 - [x] Aplicar fondo blanco roto (`OffWhiteBackground`), tarjetas blancas con borde fino, azul petróleo en chips/cabecera, botones pill y máscara `"•••• €"` en importes con privacidad activa (`HistoryScreen` y `MovementDetailScreen`).
 - [x] **Validación:** Verificado en dispositivo y pruebas automatizadas en verde.
 
-### V6-17 — Aplicación del sistema visual a Análisis (REVIEW, P1)
+### V6-17 — Aplicación del sistema visual a Análisis (DONE, P1)
 - [x] Aplicar paleta `FintechTheme` (azul petróleo en modo claro / cian-azul en oscuro) a anillo y gráficos de barras. Ocultar valores monetarios (`"•••• €"`) y porcentajes (`"•• %"`) con privacidad activa.
-- [x] **Pruebas automatizadas:** Tests UI Compose (`AnalysisScreenUiTest` bajo Robolectric `w412dp-h915dp`) para pestañas Categorías y Evolución con y sin modo privacidad en verde. Pendiente únicamente confirmación visual final en Galaxy S25.
+- [x] **Pruebas automatizadas:** Tests UI Compose (`AnalysisScreenUiTest`, 6 tests bajo Robolectric) para pestañas Categorías, Balance y Evolución con y sin modo privacidad y en modo oscuro OLED en verde.
+- [x] **Validación:** Validado por el usuario en Galaxy S25 (rediseño Análisis V6.2).
 
 ### V6-18 — Rediseño compacto y unificado de Nuevo Gasto y Nuevo Ingreso (REVIEW, P1)
 **Origen:** `UX-010` y `UX-011` de `MEJORAS_POTENCIALES.md`.
@@ -394,7 +395,7 @@
 - [x] Interfaz Fintech V6 (`DetectedPaymentsScreen`, banner en Inicio y acceso en Ajustes) y tests (`PaymentNotificationParserTest`, `ProcessPaymentNotificationUseCaseTest`, `ConfirmDetectedPaymentUseCaseTest`).
 - [x] **Validación:** Validado por el usuario.
 
-### V6-29 — Memoria del último pago detectado y tarjetas de validación rápida (REVIEW, P1)
+### V6-29 — Memoria del último pago detectado y tarjetas de validación rápida (DONE, P1)
 **Origen:** `UX-014` de `MEJORAS_POTENCIALES.md`.
 
 **Como usuario** quiero que la bandeja de «Pagos detectados» recuerde la configuración del último pago confirmado y muestre más contexto en cada tarjeta para validar 2–3 notificaciones rápidamente sin abrir «Revisar».
@@ -402,7 +403,8 @@
 - [x] Persistir en `UserPreferencesRepository` la última cuenta pagadora, cuenta responsable y categoría confirmadas en Pagos detectados (`confirmQuick` y `confirmReview`) con propagación inmediata al resto de pendientes.
 - [x] Ampliar `SuggestCategoryForMerchantUseCase.suggestForMerchant(...)` para sugerir categoría y cuenta responsable desde el historial del comercio, ignorando nombres genéricos (`Curve`, etc.).
 - [x] Enriquecer `DetectedPaymentCard` con chip de origen (`Habitual` / `Último pago` / `Por defecto`), `rawPreview` (oculto en Modo de Privacidad), selectores interactivos de **Pagado desde** y **Gasto de** con aviso de adelanto cuando difieren, y selector rápido inline de categoría (`48 dp`).
-- [x] Pruebas unitarias y UI Compose (`DetectedPaymentsViewModelTest`, `DetectedPaymentsScreenUiTest`). Pendiente únicamente confirmación visual en Galaxy S25.
+- [x] Pruebas unitarias y UI Compose (`DetectedPaymentsViewModelTest`, `DetectedPaymentsScreenUiTest`).
+- [x] **Validación:** Validado por el usuario en Galaxy S25.
 
 ---
 
